@@ -8,6 +8,7 @@ enum VoiceLine: String {
     case m1FindFire     = "m1_find_fire"
     case m1FindSmoke    = "m1_find_smoke"
     case m1FireFound    = "m1_fire_found"
+    case m1SmokeFound   = "m1_smoke_found"
     case m2Shout        = "m2_shout"
     case m3StayLow      = "m3_stay_low"
     case m3GreatJob     = "m3_great_job"
@@ -19,6 +20,7 @@ enum VoiceLine: String {
         case .m1FindFire:  return "Move the iPad. Put the fire in the circle!"
         case .m1FindSmoke: return "Look up! Find the smoke on the ceiling."   // TODO: confirm wording with the designer
         case .m1FireFound: return "Fire found!"                                // TODO: confirm wording with the designer
+        case .m1SmokeFound: return "Smoke found!"                              // TODO: confirm wording with the designer
         case .m2Shout:     return "Shout “Fire!”"
         case .m3StayLow:   return "Stay low. Follow the path to the door."
         case .m3GreatJob:  return "Great job! Stay low and keep going."

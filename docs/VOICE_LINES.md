@@ -10,6 +10,7 @@ If a file is missing, the app falls back to the iPad's built-in voice (AVSpeechS
 | `m0_intro` | M0 Safety check | Let's check your space first. Remember, the fire is not real. |
 | `m1_find_fire` | M1 Fire signs | Move the iPad. Put the fire in the circle! |
 | `m1_find_smoke` | M1 Fire signs (ceiling) | TODO: line for "look up at the smoke" (not in Figma yet) |
+| `m1_smoke_found` | M1 smoke found | TODO: confirm. Screen shows the label "Smoke found!" |
 | `m1_fire_found` | M1 → M2 | TODO: confirm. Screen shows the label "Fire found!" |
 | `m2_shout` | M2 Shout | Shout "Fire!" (shown as the card title) |
 | `m3_stay_low` | M3 Stay low & go | Stay low. Follow the path to the door. |

@@ -19,6 +19,7 @@ final class DemoAR: NSObject, ObservableObject {
 
     @Published private(set) var isTracking = false
     @Published private(set) var fireHit: ScreenHit?
+    @Published private(set) var smokeHit: ScreenHit?
 
     /// Called on every update with the seconds since the last one.
     var onFrame: ((Double) -> Void)?
@@ -30,10 +31,12 @@ final class DemoAR: NSObject, ObservableObject {
     /// that can be dragged with a finger, so the screens can still be tried without an iPad.
     let isSimulated = !ARWorldTrackingConfiguration.isSupported
     @Published var simulatedFirePoint = CGPoint(x: 1064, y: 666)
+    @Published var simulatedSmokePoint = CGPoint(x: 300, y: 260)
 
     private var timer: Timer?
     private var lastTimestamp: TimeInterval?
     private var fireWorld: SIMD3<Float>?
+    private var smokeWorld: SIMD3<Float>?
 
     override init() {
         super.init()
@@ -43,6 +46,7 @@ final class DemoAR: NSObject, ObservableObject {
     func start() {
         guard timer == nil else { return }
         fireWorld = nil
+        smokeWorld = nil
         if !isSimulated {
             let configuration = ARWorldTrackingConfiguration()
             configuration.planeDetection = [.horizontal]
@@ -65,6 +69,7 @@ final class DemoAR: NSObject, ObservableObject {
         if !isSimulated { view.session.pause() }
         isTracking = false
         fireHit = nil
+        smokeHit = nil
     }
 
     private func update() {
@@ -74,9 +79,13 @@ final class DemoAR: NSObject, ObservableObject {
 
         if isSimulated {
             // Developer shortcut: `-simFireInRing` keeps the fire in the middle, to watch the circle fill.
-            if CommandLine.arguments.contains("-simFireInRing") { simulatedFirePoint = viewCenter }
+            if CommandLine.arguments.contains("-simFireInRing") {
+                simulatedFirePoint = viewCenter
+                simulatedSmokePoint = viewCenter
+            }
             isTracking = true
             fireHit = ScreenHit(point: simulatedFirePoint, distance: 2)
+            smokeHit = ScreenHit(point: simulatedSmokePoint, distance: 2)
             onFrame?(dt)
             return
         }
@@ -84,15 +93,22 @@ final class DemoAR: NSObject, ObservableObject {
         guard let frame = view.session.currentFrame, case .normal = frame.camera.trackingState else {
             if isTracking { isTracking = false }
             fireHit = nil
+            smokeHit = nil
             return
         }
         if !isTracking { isTracking = true }
 
         let camera = frame.camera.transform
         let cameraPosition = SIMD3<Float>(camera.columns.3.x, camera.columns.3.y, camera.columns.3.z)
-        if fireWorld == nil { fireWorld = firePosition(startingAt: camera) }
+        if fireWorld == nil {
+            let fire = firePosition(startingAt: camera)
+            fireWorld = fire
+            // The smoke floats straight above the fire, up near the ceiling.
+            smokeWorld = SIMD3(fire.x, cameraPosition.y + Float(Tuning.smokeAboveCamera), fire.z)
+        }
 
         fireHit = screenHit(of: fireWorld, cameraPosition: cameraPosition, camera: camera)
+        smokeHit = screenHit(of: smokeWorld, cameraPosition: cameraPosition, camera: camera)
         onFrame?(dt)
     }
 

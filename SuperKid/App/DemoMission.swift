@@ -6,7 +6,8 @@ import SwiftUI
 final class DemoMission: ObservableObject {
     enum Step {
         case safety      // M0 Check 4 things
-        case findFire    // M1 keep the fire in the circle for 2 seconds
+        case findFire    // M1a keep the fire in the circle until it fills
+        case findSmoke   // M1b look up and keep the ceiling smoke in the circle until it fills
         case shout       // M2 (next milestone)
     }
 
@@ -15,7 +16,7 @@ final class DemoMission: ObservableObject {
 
     // M1
     @Published private(set) var targetProgress = 0.0   // 0...1, how full the circle is
-    @Published private(set) var fireFound = false
+    @Published private(set) var targetFound = false    // true while the "found!" banner is showing
     @Published private(set) var marbles = 0
 
     let ar = DemoAR()
@@ -44,7 +45,7 @@ final class DemoMission: ObservableObject {
     func confirmSafety() {
         guard allChecked else { return }
         targetProgress = 0
-        fireFound = false
+        targetFound = false
         step = .findFire
         ar.start()
         say(.m1FindFire)
@@ -60,22 +61,37 @@ final class DemoMission: ObservableObject {
 
     // Runs about 30 times a second while the AR camera is on.
     private func tick(_ dt: Double) {
-        guard step == .findFire, !fireFound else { return }
-        let inside = ar.fireHit.map { hit in
+        let target: ScreenHit?
+        switch step {
+        case .findFire:  target = ar.fireHit
+        case .findSmoke: target = ar.smokeHit
+        default: return
+        }
+        guard !targetFound else { return }
+        let inside = target.map { hit in
             hypot(hit.point.x - ar.viewCenter.x, hit.point.y - ar.viewCenter.y) <= Tuning.ringRadius
         } ?? false
         // Fills in `dwellSeconds`, empties a bit faster, so a quick glance does not count.
         let change = inside ? dt / Tuning.dwellSeconds : -dt / Tuning.dwellSeconds * Tuning.dwellDrainSpeed
         targetProgress = min(max(targetProgress + change, 0), 1)
-        if targetProgress >= 1 { fireWasFound() }
+        if targetProgress >= 1 { targetWasFound() }
     }
 
-    private func fireWasFound() {
-        fireFound = true
-        say(.m1FireFound)
+    // Shows the "found!" banner for a moment, then moves on: fire -> smoke -> shout.
+    private func targetWasFound() {
+        targetFound = true
+        let wasFire = step == .findFire
+        say(wasFire ? .m1FireFound : .m1SmokeFound)
         Task {
             try? await Task.sleep(for: .seconds(Tuning.foundBannerSeconds))
-            step = .shout
+            targetProgress = 0
+            targetFound = false
+            if wasFire {
+                step = .findSmoke
+                say(.m1FindSmoke)
+            } else {
+                step = .shout
+            }
         }
     }
 }

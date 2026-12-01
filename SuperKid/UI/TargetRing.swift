@@ -8,14 +8,16 @@ struct TargetRing: View {
     let progress: Double
     /// Label shown above the ring once the target is found (nil = not found yet).
     let foundLabel: String?
+    /// Fire uses the danger color (orange-red). Smoke uses blue, because orange-red is for fire and mistakes only.
+    var tint: Color = Theme.Colors.danger
 
     private var diameter: CGFloat { CGFloat(Tuning.ringRadius * 2) }
 
     var body: some View {
         ZStack {
             if foundLabel != nil {
-                Circle().fill(Theme.Colors.danger.opacity(0.15))
-                Circle().stroke(Theme.Colors.danger, lineWidth: 10)
+                Circle().fill(tint.opacity(0.15))
+                Circle().stroke(tint, lineWidth: 10)
             } else {
                 // Searching: soft shade, white dashed ring, small dot in the middle.
                 Circle().fill(Color.black.opacity(0.15))
@@ -24,7 +26,7 @@ struct TargetRing: View {
                 // The filling ring (starts at the top, goes clockwise).
                 Circle()
                     .trim(from: 0, to: progress)
-                    .stroke(Theme.Colors.danger, style: StrokeStyle(lineWidth: 10, lineCap: .round))
+                    .stroke(tint, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                     .rotationEffect(.degrees(-90))
             }
         }
@@ -36,7 +38,7 @@ struct TargetRing: View {
                     .foregroundStyle(Theme.Colors.textOnAction)
                     .padding(.horizontal, 32)
                     .frame(height: 70)
-                    .background(Theme.Colors.danger, in: Capsule())
+                    .background(tint, in: Capsule())
                     .offset(y: -35)   // sits on the top edge of the ring
             }
         }

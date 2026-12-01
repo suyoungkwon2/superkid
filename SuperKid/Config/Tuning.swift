@@ -21,7 +21,7 @@ enum Tuning {
     // MARK: - New demo (Figma flow). Adjust these on site.
 
     /// Seconds the fire (or smoke) must stay inside the circle. The circle fills while it does.
-    static let dwellSeconds = 2.0
+    static let dwellSeconds = 1.0
     /// When the target leaves the circle, the circle empties this many times faster than it filled.
     static let dwellDrainSpeed = 1.5
     /// Radius of the target circle in screen points (the Figma ring is 350 wide).
@@ -35,6 +35,13 @@ enum Tuning {
     static let fireSpriteHeightAt1m = 360.0
     static let fireSpriteMinHeight = 90.0
     static let fireSpriteMaxHeight = 320.0
-    /// How long "Fire found!" stays on screen before the next step.
+    /// The smoke cloud floats above the fire, this many meters above the tablet's starting height.
+    /// (Tablet at chest height ~1.1 m, ceiling ~2.4 m, so about 1.2 m. Raise it if the ceiling is higher.)
+    static let smokeAboveCamera = 1.2
+    /// The smoke picture is this many points wide when it is 1 meter away.
+    static let smokeSpriteWidthAt1m = 900.0
+    static let smokeSpriteMinWidth = 240.0
+    static let smokeSpriteMaxWidth = 560.0
+    /// How long "Fire found!" / "Smoke found!" stays on screen before the next step.
     static let foundBannerSeconds = 1.6
 }
