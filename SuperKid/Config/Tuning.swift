@@ -17,4 +17,24 @@ enum Tuning {
     static let minimumTableElevation = 0.30
     static let lowArrivalDuration = 0.8
     static let spreadInterval = 1.25
+
+    // MARK: - New demo (Figma flow). Adjust these on site.
+
+    /// Seconds the fire (or smoke) must stay inside the circle. The circle fills while it does.
+    static let dwellSeconds = 2.0
+    /// When the target leaves the circle, the circle empties this many times faster than it filled.
+    static let dwellDrainSpeed = 1.5
+    /// Radius of the target circle in screen points (the Figma ring is 350 wide).
+    static let ringRadius = 175.0
+    /// Where the virtual fire is placed, measured from where the child stands when M1 starts.
+    /// Stand so that the real stove is roughly in this direction, then the fire sits on it.
+    static let fireDistance = 2.0          // meters ahead
+    static let fireBearingDegrees = 60.0   // 0 = straight ahead, positive = to the right, negative = to the left
+    static let fireBelowCamera = 0.15      // meters below the tablet, measured to the middle of the flame
+    /// On screen the flame is this many points tall when it is 1 meter away (it shrinks with distance).
+    static let fireSpriteHeightAt1m = 360.0
+    static let fireSpriteMinHeight = 90.0
+    static let fireSpriteMaxHeight = 320.0
+    /// How long "Fire found!" stays on screen before the next step.
+    static let foundBannerSeconds = 1.6
 }

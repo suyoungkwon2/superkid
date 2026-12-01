@@ -9,8 +9,10 @@ struct DemoRoot: View {
         case .safety:
             M0SafetyCheck(mission: mission)
         case .findFire:
-            // Placeholder until the M1 milestone.
-            Text("Next: M1 Find the fire")
+            M1FindFire(mission: mission, ar: mission.ar)
+        case .shout:
+            // Placeholder until the M2 milestone.
+            Text("Next: M2 Shout “Fire!”")
                 .font(Theme.Fonts.title)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
