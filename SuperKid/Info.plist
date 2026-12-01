@@ -22,6 +22,11 @@
 	<string>To see the room and place practice objects in AR.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>To hear your shout and practice call.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Nunito[wght].ttf</string>
+		<string>Baloo2[wght].ttf</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict/>
 	<key>UIRequiresFullScreen</key>

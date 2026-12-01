@@ -19,6 +19,9 @@ targets:
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         UIRequiresFullScreen: true
+        UIAppFonts:
+          - Nunito[wght].ttf
+          - Baloo2[wght].ttf
         NSCameraUsageDescription: To see the room and place practice objects in AR.
         NSMicrophoneUsageDescription: To hear your shout and practice call.
     settings:
