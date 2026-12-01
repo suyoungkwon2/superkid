@@ -86,6 +86,17 @@ enum Tuning {
     static let voiceTurnCoach = true
     static let voiceTurnDegrees = 35.0
     static let voiceTurnHold = 1.5
+    // M3 sound effects (made in code, no files). While the tablet is too high a warning beep repeats;
+    // the higher the child stands, the higher the pitch and the faster the beeps. Getting low plays a happy chime.
+    static let soundEffects = true
+    /// 0...1, how loud the effects are compared to the teacher's voice.
+    static let sfxVolume: Float = 0.7
+    /// Beep pitch (Hz) just above "low enough" and when standing straight.
+    static let warnLowHz = 520.0
+    static let warnHighHz = 980.0
+    /// Seconds between beeps just above "low enough" (slow) and when standing straight (fast).
+    static let warnSlowSeconds = 1.8
+    static let warnFastSeconds = 0.6
     // M4 door. The door picture is drawn 2 m tall; on screen that is this many points tall at 1 m away.
     static let doorSpriteHeightAt1m = 1790.0
     /// The door opens by itself once the child is this close to it (meters, measured on the floor).

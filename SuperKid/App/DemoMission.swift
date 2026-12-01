@@ -52,6 +52,8 @@ final class DemoMission: ObservableObject {
     let ar = DemoAR()
     let audio = MissionAudio()      // microphone loudness (reused from the PoC)
     private let voice = TeacherVoice()
+    private let sfx = HeightSound()
+    private var warnIn = 0.0
     private var shoutHeld = 0.0
     private var shoutQuietTime = 0.0
     private var listenTask: Task<Void, Never>?
@@ -253,6 +255,7 @@ final class DemoMission: ObservableObject {
         almostThereSaid = false
         voiceMode = false
         lowBriefing = true
+        warnIn = 1.5
         step = .low
         sayLow(.m3OneHand)   // first the "hold the iPad with one hand" card; the walk starts when the child taps Got it
     }
@@ -282,9 +285,11 @@ final class DemoMission: ObservableObject {
         if nowLow != isLow {
             isLow = nowLow
             standingTime = 0
-            if nowLow && sinceLastLine >= 3 {
-                sayLow(.m3GreatJob)          // "Great job! Stay low and keep going."
+            if nowLow {
+                sfx.good()                   // happy "ding-ding"
+                if sinceLastLine >= 3 { sayLow(.m3GreatJob) }   // "Great job! Stay low and keep going."
             }
+            warnIn = 0.5
         } else if !nowLow {
             standingTime += dt
             // Standing up again: remind them, but not too often.
@@ -293,12 +298,24 @@ final class DemoMission: ObservableObject {
             }
         }
 
+        warningTick(drop: drop, nowLow: nowLow, dt)
         voiceTick(drop: drop, dt)
 
         // Close enough to the door (and low, if required) for a moment: the door opens by itself.
         let atDoor = ar.doorDistance <= Tuning.doorOpenRange && (isLow || !Tuning.requireLowAtDoor)
         arrivalHeld = atDoor ? arrivalHeld + dt : 0
         if arrivalHeld >= Tuning.doorOpenHold { openDoor() }
+    }
+
+    // While the tablet is too high, a warning beep repeats: the higher it is, the higher and faster the beeps.
+    // It stays quiet while the teacher is talking so the words can be heard.
+    private func warningTick(drop: Double, nowLow: Bool, _ dt: Double) {
+        guard !nowLow else { return }
+        warnIn -= dt
+        guard warnIn <= 0 else { return }
+        let danger = 1 - min(max(drop / Tuning.lowDrop, 0), 1)   // 1 = standing, 0 = almost low
+        warnIn = Tuning.warnSlowSeconds + (Tuning.warnFastSeconds - Tuning.warnSlowSeconds) * danger
+        if !voice.isBusy { sfx.warning(danger: danger) }
     }
 
     // Voice mode: when the child is bent very low, the screen goes dark and the teacher guides by voice
@@ -309,6 +326,7 @@ final class DemoMission: ObservableObject {
             voiceMode = true
             slipTime = 0
             turnTime = 0
+            sfx.great()                 // rising chime
             sayLow(.m3LowEnough)        // "That's low enough! Keep going. I'll guide you."
             return
         }
@@ -343,6 +361,7 @@ final class DemoMission: ObservableObject {
     private func openDoor() {
         doorOpened = true
         voiceMode = false   // the screen comes back for the success moment
+        sfx.stop()
         awardMarble()
         Task {
             try? await Task.sleep(for: .seconds(Tuning.doorToSuccessDelay))
