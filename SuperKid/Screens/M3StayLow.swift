@@ -18,6 +18,7 @@ struct M3StayLow: View {
             DemoCamera(ar: ar).ignoresSafeArea()
             if ar.isSimulated { Color(white: 0.55).ignoresSafeArea() } // no camera on the Simulator
 
+            if let hit = ar.doorHit { DoorSprite(hit: hit) }   // the door, drawn where the real door is
             DoorGuide(hit: ar.doorHit, angle: ar.doorAngle)
             SmokeBand(cover: cover)
 

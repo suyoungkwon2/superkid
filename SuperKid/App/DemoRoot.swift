@@ -14,9 +14,11 @@ struct DemoRoot: View {
             M2Shout(mission: mission, ar: mission.ar)
         case .low:
             M3StayLow(mission: mission, ar: mission.ar)
-        case .door:
-            // Placeholder until the M4 milestone.
-            Text("Next: M4 Tap the door")
+        case .door, .outside:
+            M4Door(mission: mission, ar: mission.ar)
+        case .call:
+            // Placeholder until the M5 milestone.
+            Text("Next: M5 Call 911")
                 .font(Theme.Fonts.title)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

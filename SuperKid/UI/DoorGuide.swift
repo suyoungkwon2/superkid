@@ -13,8 +13,10 @@ struct DoorGuide: View {
             TimelineView(.animation) { timeline in
                 let bob = CGFloat(sin(timeline.date.timeIntervalSinceReferenceDate * 3)) * 8
                 if let hit, geo.frame(in: .local).insetBy(dx: 40, dy: 120).contains(hit.point) {
+                    // Floats just above the top of the door picture (but never off the top of the screen).
+                    let doorTop = hit.point.y - DoorSprite.height(at: hit.distance) / 2
                     arrow("arrowtriangle.down.fill", size: 64)
-                        .position(x: hit.point.x, y: hit.point.y - 60 + bob)
+                        .position(x: hit.point.x, y: max(doorTop - 44, 130) + bob)
                 } else {
                     let turnsRight = angle >= 0
                     arrow(turnsRight ? "arrow.right.circle.fill" : "arrow.left.circle.fill", size: 72)

@@ -10,7 +10,9 @@ final class DemoMission: ObservableObject {
         case findFire    // M1b keep the fire in the circle until it fills
         case shout       // M2 shout "Fire!" at the fire you found
         case low         // M3 stay low and walk to the door
-        case door        // M4 (next milestone)
+        case door        // M4a tap the front door
+        case outside     // M4b door swings open, outside picture
+        case call        // M5 (next milestone)
     }
 
     @Published private(set) var step: Step = .safety
@@ -51,7 +53,7 @@ final class DemoMission: ObservableObject {
         // Developer shortcuts (used with the Simulator): `-startAtFindSmoke` skips the safety check,
         // `-startAtShout` jumps straight to the shout screen.
         let arguments = CommandLine.arguments
-        if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") {
+        if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") || arguments.contains("-startAtDoor") {
             checked = Set(0..<Self.safetyCheckCount)
             confirmSafety()
         }
@@ -62,6 +64,14 @@ final class DemoMission: ObservableObject {
         }
         if arguments.contains("-startAtLow") {
             startLow()
+        }
+        if arguments.contains("-startAtDoor") {
+            step = .door
+            say(.m4TapDoor)
+            // `-autoOpenDoor` also taps the door after 1.5 s (there is no finger in a screenshot).
+            if arguments.contains("-autoOpenDoor") {
+                Task { try? await Task.sleep(for: .seconds(1.5)); openDoor() }
+            }
         }
     }
 
@@ -213,6 +223,19 @@ final class DemoMission: ObservableObject {
         if arrivalHeld >= Tuning.lowArrivalDuration {
             step = .door
             say(.m4TapDoor)
+        }
+    }
+
+    // MARK: M4 · front door
+
+    // The child taps the door: it swings open, the outside picture shows, then the call step starts.
+    func openDoor() {
+        guard step == .door else { return }
+        step = .outside
+        say(.m4Outside)
+        Task {
+            try? await Task.sleep(for: .seconds(Tuning.outsideSeconds))
+            step = .call
         }
     }
 }

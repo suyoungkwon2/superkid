@@ -17,6 +17,7 @@ If a file is missing, the app falls back to the iPad's built-in voice (AVSpeechS
 | `m3_stay_low` | M3 Stay low & go | Stay low. Follow the path to the door. |
 | `m3_great_job` | M3 (child is low) | Great job! Stay low and keep going. |
 | `m4_tap_door` | M4a Front door | Tap the door on your screen. |
+| `m4_outside` | M4b Door opened | You made it out! Never go back in. (not in Figma yet, from the PoC) |
 | `m5_before_call` | M5 Before you call | You're about to make a practice call. Tap the green button to call 911. |
 | `m5_no_real_call` | M5 Before you call | No real call will be placed. |
 | `m5_q1` | M5 Question 1 of 3 | What's your emergency? |

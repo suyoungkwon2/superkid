@@ -69,6 +69,11 @@ enum Tuning {
     static let cameraHeightAboveFloor = 1.1
     /// The teacher repeats "Stay low" at most this often while the child stands up.
     static let uprightReminderSeconds = 6.0
+    // M4 door. The door picture is drawn 2 m tall; on screen that is this many points tall at 1 m away.
+    static let doorSpriteHeightAt1m = 1790.0
+    /// How long the door takes to swing open, and how long the "outside" screen stays before the call step.
+    static let doorOpenSeconds = 1.0
+    static let outsideSeconds = 3.0
     /// How long "Fire found!" / "Smoke found!" stays on screen before the next step.
     static let foundBannerSeconds = 1.6
 }
