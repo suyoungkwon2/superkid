@@ -1,6 +1,6 @@
 # Demo scope (week of Dec 8, 2026)
 
-The demo is shown in a classroom, on an iPad Pro 11-inch (2018, no LiDAR). Skill Lab
+The demo is shown in a classroom, on an iPad with LiDAR (decided Dec 1, 2026). Skill Lab
 is **not** part of the live demo. Only the AR Home Mission and the screens connected
 to it are. This may change after we check how hard the AR part is to build.
 
@@ -42,6 +42,8 @@ Click-through or simple SwiftUI screens, grayscale, matching the wireframes:
 - **Marbles, outfits, badges** are local numbers and images. No real economy.
 
 ## Out of scope for the demo
+F1 fire spreads and F2 rewind (decided Dec 1, 2026: the Figma design has no failure path;
+standing up simply keeps the smoke low on screen and the teacher repeats "Stay low").
 Skill Lab (L1 to L5b), real home scanning, parent accounts, server or analytics,
 Levels 2 and 3 as real gameplay, maps 2 and 3, wardrobe purchasing logic beyond a
 static screen, any real phone call, speech recognition of words.

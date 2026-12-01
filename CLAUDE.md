@@ -21,17 +21,21 @@ Read these before planning or coding:
 - `docs/wireframes/`: grayscale wireframe PNGs, one per screen (named by screen ID, e.g. `M3.png`).
 
 ## Target device and constraints (most important)
-- Test device: **iPad Pro 11-inch, 2018** (A12X). It has a TrueDepth (Face ID) front
-  camera. It has **NO LiDAR**.
-- Do NOT use LiDAR-only APIs: no `RoomPlan`, no scene reconstruction / mesh, no
-  `ARWorldTrackingConfiguration.sceneReconstruction`, no depth-based occlusion.
-- Use plain ARKit world tracking with plane detection (horizontal planes).
+- Demo device: **an iPad with a LiDAR sensor** (decided Dec 1, 2026; most likely the
+  iPad Pro 12.9-inch 2022, M2; exact model to be confirmed). LiDAR APIs are allowed:
+  scene reconstruction, plane classification (floor / ceiling / wall), raycasts against
+  the mesh. Keep using them simply.
+- The old iPad Pro 11-inch 2018 has NO LiDAR. It is no longer the demo device, so the
+  demo does not have to run on it. Do not spend time on a no-LiDAR fallback.
+- Still prefer plain ARKit world tracking over `RoomPlan` (too heavy for the schedule).
 - iPadOS: the iPad will be updated to the latest version it supports (exact version
   to be confirmed). Set the deployment target to iOS 17.0. Do not use APIs newer than
   iOS 17 without asking first. Xcode must be new enough to support the iPad's iPadOS.
 - Orientation: iPad landscape (wireframes are 1194x834).
-- A second device, an iPad Pro 12.9-inch 2022 (M2, has LiDAR), may be used for development
-  and speed checks. The demo must still run on the 2018 11-inch.
+- **The Figma file is the source of truth for the look**: Figma "IxD Melanjee Wireframe",
+  page "7.Demo", section "Acting" (screens) and page "6. Design System" (tokens and
+  components). Colors, fonts and sizes live in `Config/Theme.swift`. If a wireframe PNG or
+  `docs/SCREENS.md` disagrees with Figma, follow Figma.
 - The developer is working alone and is not an experienced programmer. Prefer simple,
   readable code over clever abstractions. Explain non-obvious choices in short comments.
 

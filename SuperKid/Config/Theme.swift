@@ -32,6 +32,19 @@ enum Theme {
 
         static let disabledBg      = Color(hex: 0xE3E8F0) // color/disabled/bg
         static let disabledText    = Color(hex: 0xA0A8B8) // color/disabled/text
+        static let disabledEdge    = Color(hex: 0xCFD6E2) // dark edge under a disabled button (from M0 frame)
+
+        static let accent          = Color(hex: 0x4561EE) // action/accent: round Home/Back icon button
+    }
+
+    // MARK: - Shapes and sizes (from the M0 frame and component notes)
+    enum Layout {
+        static let bubbleRadius: CGFloat = 30   // teacher speech bubble
+        static let cardRadius: CGFloat = 28     // checklist tile
+        static let buttonHeight: CGFloat = 84   // "Height is always 84"
+        static let buttonWidth: CGFloat = 300
+        static let replayButton: CGFloat = 76
+        static let edge: CGFloat = 30           // screen margins
     }
 
     // MARK: - Type scale
