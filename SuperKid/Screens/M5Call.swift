@@ -57,7 +57,7 @@ struct M5Call: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.Colors.primarySubtle.ignoresSafeArea())
         .overlay(alignment: .bottomTrailing) {
-            MicDebugLabel(audio: mission.audio, goal: Tuning.speechThreshold)
+            MicDebugLabel(audio: mission.audio, goal: mission.callThresholdDB)
                 .padding(.trailing, Theme.Layout.edge).padding(.bottom, 8)
         }
         .ignoresSafeArea()

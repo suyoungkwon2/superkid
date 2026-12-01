@@ -82,6 +82,13 @@ enum Tuning {
     static let doorToSuccessDelay = 1.5
     // M5 call. The operator asks, then the microphone starts listening this long after (so it does not hear the operator).
     static let callListenDelay = 2.2
+    /// Demo rule for the call: any voice passes. The app measures the room's background noise for this many seconds first,
+    /// then a voice is `callVoiceMarginDB` louder than that, but never quieter than `callMinThresholdDB` (dB, 0 = loudest).
+    static let callCalibrateSeconds = 0.6
+    static let callVoiceMarginDB = 8.0
+    static let callMinThresholdDB = -52.0
+    /// How long (seconds) the voice must be heard to count.
+    static let callVoiceHold = 0.25
     /// Pause after a correct answer before the next question.
     static let callNextDelay = 1.6
     // Marble reward effect (a marble pops up, flies to the counter, the counter bounces).

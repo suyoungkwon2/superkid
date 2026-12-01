@@ -36,6 +36,7 @@ final class DemoMission: ObservableObject {
     @Published private(set) var answersDone = 0        // 0...3 puzzle pieces
     @Published private(set) var callStart: Date?
     @Published private(set) var speechLevel = 0.0      // 0...1, moves the green sound bars
+    @Published private(set) var callThresholdDB = Tuning.callMinThresholdDB   // the level a voice must reach (for the debug label)
 
     // M2
     @Published private(set) var shoutLevel = 0.0       // 0...1, how full the loudness bar is
@@ -56,8 +57,12 @@ final class DemoMission: ObservableObject {
     private var arrivalHeld = 0.0
     private var callHeld = 0.0
     private var callQuietTime = 0.0
-    private var callNeedsSilence = true
     private var callListenTime = 0.0
+    private var callElapsed = 0.0
+    private var callRetryIn = 0.0
+    private var callBackgroundSum = 0.0
+    private var callBackgroundCount = 0
+    private var micGranted = false
 
     static let safetyCheckCount = 4
     var allChecked: Bool { checked.count == Self.safetyCheckCount }
@@ -304,38 +309,66 @@ final class DemoMission: ObservableObject {
         callPhase = .question(index)
         callHeld = 0
         callQuietTime = 0
-        callNeedsSilence = true
+        callElapsed = 0
         callListenTime = 0
+        callBackgroundSum = 0
+        callBackgroundCount = 0
+        callRetryIn = 0
+        micMessage = nil
         say(Self.questionVoices[index])
         listenTask?.cancel()
         listenTask = Task {
-            guard await audio.requestMicrophone() else { micMessage = "Turn on Microphone in Settings."; return }
-            // Wait until the operator has finished, so the microphone does not hear the operator.
-            try? await Task.sleep(for: .seconds(Tuning.callListenDelay))
-            guard !Task.isCancelled, step == .call, callPhase == .question(index) else { return }
-            do { try audio.listen() } catch { micMessage = "The microphone is not working." }
+            micGranted = await audio.requestMicrophone()
+            if !micGranted { micMessage = "Turn on Microphone in Settings." }
         }
     }
 
+    // Demo rule: if the microphone hears a voice, the answer counts. No words are checked.
+    // The "voice level" is not fixed: the app first measures how noisy the room is for a moment,
+    // and a voice is anything a bit louder than that (Tuning.callVoiceMarginDB), but never quieter than
+    // Tuning.callMinThresholdDB. So it works in a quiet home and in a noisy classroom.
     private func callTick(_ dt: Double) {
-        guard case .question(let index) = callPhase, audio.isListening else { speechLevel = 0; return }
+        guard case .question(let index) = callPhase else { speechLevel = 0; return }
+        callElapsed += dt
+
+        // Start (or restart) the microphone a little after the operator starts talking, so it does not hear the operator.
+        if !audio.isListening {
+            speechLevel = 0
+            guard micGranted, callElapsed >= Tuning.callListenDelay, !voice.isBusy || callElapsed > 5 else { return }
+            callRetryIn -= dt
+            if callRetryIn <= 0 {
+                callRetryIn = 1   // if it fails, try again every second
+                do {
+                    try audio.listen()
+                    callListenTime = 0
+                    micMessage = nil
+                } catch {
+                    micMessage = "Starting the microphone…"
+                }
+            }
+            return
+        }
+
         let decibels = audio.level
         speechLevel = min(max((decibels - Tuning.meterFloorDB) / (-25 - Tuning.meterFloorDB), 0), 1)
         callListenTime += dt
-        // Ignore the operator's own voice (but never for long, in case the voice player gets stuck).
-        if voice.isBusy && callListenTime < 3 { callHeld = 0; return }
+        if voice.isBusy && callListenTime < 3 { callHeld = 0; return }   // ignore the operator's own voice
 
-        // The microphone should hear quiet first, so a leftover sound does not count as the answer.
-        // In a noisy room it may never get quiet, so after 1.5 seconds we stop waiting for it.
-        if callNeedsSilence {
-            if decibels < Tuning.speechThreshold || callListenTime >= 1.5 { callNeedsSilence = false }
+        // First moments: learn the background noise of the room.
+        if callListenTime < Tuning.callCalibrateSeconds {
+            callBackgroundSum += decibels
+            callBackgroundCount += 1
+            callThresholdDB = Tuning.callMinThresholdDB
             return
         }
-        // Speaking for a moment passes. The judge is volume, not words.
-        if decibels >= Tuning.speechThreshold { callHeld += dt } else { callHeld = max(0, callHeld - dt) }
+        let background = callBackgroundCount > 0 ? callBackgroundSum / Double(callBackgroundCount) : -100
+        callThresholdDB = max(background + Tuning.callVoiceMarginDB, Tuning.callMinThresholdDB)
+
+        // A voice for a short moment passes.
+        if decibels >= callThresholdDB { callHeld += dt } else { callHeld = max(0, callHeld - dt) }
         callQuietTime = callHeld > 0 ? 0 : callQuietTime + dt
 
-        if callHeld >= Tuning.speechDuration {
+        if callHeld >= Tuning.callVoiceHold {
             answerAccepted(index)
         } else if callQuietTime >= Tuning.quietReminderTime {
             callQuietTime = 0
