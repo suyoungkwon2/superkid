@@ -117,6 +117,9 @@ final class DemoAR: NSObject, ObservableObject {
             fireHit = nil
             smokeHit = nil
             doorHit = nil
+            // Keep the game ticking even when the camera is not tracking (for example on the 911 call
+            // screen, where the camera is not shown). The microphone steps need these ticks.
+            onFrame?(dt)
             return
         }
         if !isTracking { isTracking = true }

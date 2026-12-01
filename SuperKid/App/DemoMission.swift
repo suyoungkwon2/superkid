@@ -56,6 +56,7 @@ final class DemoMission: ObservableObject {
     private var callHeld = 0.0
     private var callQuietTime = 0.0
     private var callNeedsSilence = true
+    private var callListenTime = 0.0
 
     static let safetyCheckCount = 4
     var allChecked: Bool { checked.count == Self.safetyCheckCount }
@@ -92,6 +93,10 @@ final class DemoMission: ObservableObject {
             if phase >= 1 { tapCallButton() }
             if phase >= 2 { answersDone = phase - 1; callPhase = .question(phase - 1); marbles = phase - 1 }
             if phase == 4 { answersDone = 3; callPhase = .done; marbles = 3 }
+            // `-callAutoAnswer` passes question 1 after 2 s, as if the child had answered (for screenshots).
+            if arguments.contains("-callAutoAnswer") {
+                Task { try? await Task.sleep(for: .seconds(2)); answerAccepted(0) }
+            }
         }
     }
 
@@ -281,6 +286,7 @@ final class DemoMission: ObservableObject {
         callHeld = 0
         callQuietTime = 0
         callNeedsSilence = true
+        callListenTime = 0
         say(Self.questionVoices[index])
         listenTask?.cancel()
         listenTask = Task {
@@ -296,11 +302,14 @@ final class DemoMission: ObservableObject {
         guard case .question(let index) = callPhase, audio.isListening else { speechLevel = 0; return }
         let decibels = audio.level
         speechLevel = min(max((decibels - Tuning.meterFloorDB) / (-25 - Tuning.meterFloorDB), 0), 1)
-        guard !voice.isBusy else { callHeld = 0; return }   // ignore the operator's own voice
+        callListenTime += dt
+        // Ignore the operator's own voice (but never for long, in case the voice player gets stuck).
+        if voice.isBusy && callListenTime < 3 { callHeld = 0; return }
 
-        // The microphone must hear quiet first, so a leftover sound does not count as the answer.
+        // The microphone should hear quiet first, so a leftover sound does not count as the answer.
+        // In a noisy room it may never get quiet, so after 1.5 seconds we stop waiting for it.
         if callNeedsSilence {
-            if decibels < Tuning.speechThreshold { callNeedsSilence = false }
+            if decibels < Tuning.speechThreshold || callListenTime >= 1.5 { callNeedsSilence = false }
             return
         }
         // Speaking for a moment passes. The judge is volume, not words.

@@ -86,6 +86,9 @@ enum Tuning {
     static let callNextDelay = 1.6
     /// How long the "+1 marble" tag stays under the counter.
     static let marbleToastSeconds = 1.6
+    /// Shows a small line on the shout and call screens with the current microphone level and the goal (in dB).
+    /// Handy for tuning on site. Set to false before the real presentation.
+    static let showMicDebug = true
     /// How long "Fire found!" / "Smoke found!" stays on screen before the next step.
     static let foundBannerSeconds = 1.6
 }

@@ -29,10 +29,11 @@ struct MissionTopBar: View {
                         Text(toast)
                             .font(.custom("Baloo2-ExtraBold", size: 24))
                             .foregroundStyle(Theme.Colors.textOnAction)
+                            .fixedSize()   // never squeeze the text to the width of the counter
                             .padding(.horizontal, 22)
                             .frame(height: 40)
                             .background(Theme.Colors.praise, in: Capsule())
-                            .offset(y: 46)
+                            .offset(y: 42)
                             .transition(.move(edge: .top).combined(with: .opacity))
                     }
                 }

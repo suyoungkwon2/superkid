@@ -38,6 +38,10 @@ struct M2Shout: View {
                 .padding(.bottom, Theme.Layout.edge)
             }
         }
+        .overlay(alignment: .topTrailing) {
+            MicDebugLabel(audio: mission.audio, goal: Tuning.shoutThreshold)
+                .padding(.trailing, Theme.Layout.edge).padding(.top, 110)
+        }
         .ignoresSafeArea()
     }
 }

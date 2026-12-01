@@ -17,6 +17,7 @@ struct M5Call: View {
             MissionTopBar(currentStep: 3, marbles: mission.marbles,
                           toast: mission.marbleToast ? "+1 marble" : nil)
                 .padding(.top, 32)
+                .zIndex(1)   // draw the "+1 marble" tag above the cards below it
 
             HStack(alignment: .top, spacing: 42) {
                 PracticePhone(mode: phoneMode, callStart: mission.callStart,
@@ -56,6 +57,10 @@ struct M5Call: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.Colors.primarySubtle.ignoresSafeArea())
+        .overlay(alignment: .bottomTrailing) {
+            MicDebugLabel(audio: mission.audio, goal: Tuning.speechThreshold)
+                .padding(.trailing, Theme.Layout.edge).padding(.bottom, 8)
+        }
         .ignoresSafeArea()
     }
 
