@@ -10,8 +10,6 @@ final class DemoMission: ObservableObject {
         case findFire    // M1b keep the fire in the circle until it fills
         case shout       // M2 shout "Fire!" at the fire you found
         case low         // M3 stay low and walk to the door
-        case door        // M4a tap the front door
-        case outside     // M4b door swings open, outside picture
         case call        // M5 (next milestone)
     }
 
@@ -29,6 +27,7 @@ final class DemoMission: ObservableObject {
 
     // M3
     @Published private(set) var isLow = false          // true while the tablet is held low enough
+    @Published private(set) var doorOpened = false     // true once the child is close enough: door swings open, screen glows
 
     let ar = DemoAR()
     let audio = MissionAudio()      // microphone loudness (reused from the PoC)
@@ -53,7 +52,7 @@ final class DemoMission: ObservableObject {
         // Developer shortcuts (used with the Simulator): `-startAtFindSmoke` skips the safety check,
         // `-startAtShout` jumps straight to the shout screen.
         let arguments = CommandLine.arguments
-        if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") || arguments.contains("-startAtDoor") {
+        if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") {
             checked = Set(0..<Self.safetyCheckCount)
             confirmSafety()
         }
@@ -64,14 +63,6 @@ final class DemoMission: ObservableObject {
         }
         if arguments.contains("-startAtLow") {
             startLow()
-        }
-        if arguments.contains("-startAtDoor") {
-            step = .door
-            say(.m4TapDoor)
-            // `-autoOpenDoor` also taps the door after 1.5 s (there is no finger in a screenshot).
-            if arguments.contains("-autoOpenDoor") {
-                Task { try? await Task.sleep(for: .seconds(1.5)); openDoor() }
-            }
         }
     }
 
@@ -188,6 +179,7 @@ final class DemoMission: ObservableObject {
 
     private func startLow() {
         isLow = false
+        doorOpened = false
         standingTime = 0
         sinceLastLine = 0
         arrivalHeld = 0
@@ -196,6 +188,7 @@ final class DemoMission: ObservableObject {
     }
 
     private func lowTick(_ dt: Double) {
+        guard !doorOpened else { return }   // the door effect is playing; nothing else to do
         sinceLastLine += dt
         // A little hysteresis (0.05 m) so the picture does not flicker right at the edge.
         let drop = ar.heightDrop
@@ -217,24 +210,20 @@ final class DemoMission: ObservableObject {
             }
         }
 
-        // Reaching the door while low for a moment moves on.
-        let atDoor = ar.doorDistance <= Tuning.arrivalRadius && isLow
+        // Close enough to the door (and low, if required) for a moment: the door opens by itself.
+        let atDoor = ar.doorDistance <= Tuning.doorOpenRange && (isLow || !Tuning.requireLowAtDoor)
         arrivalHeld = atDoor ? arrivalHeld + dt : 0
-        if arrivalHeld >= Tuning.lowArrivalDuration {
-            step = .door
-            say(.m4TapDoor)
-        }
+        if arrivalHeld >= Tuning.doorOpenHold { openDoor() }
     }
 
-    // MARK: M4 · front door
+    // MARK: M4 · the door opens
 
-    // The child taps the door: it swings open, the outside picture shows, then the call step starts.
-    func openDoor() {
-        guard step == .door else { return }
-        step = .outside
+    // The door swings open and the screen glows bright (you are safe), then it fades back. Then the call step starts.
+    private func openDoor() {
+        doorOpened = true
         say(.m4Outside)
         Task {
-            try? await Task.sleep(for: .seconds(Tuning.outsideSeconds))
+            try? await Task.sleep(for: .seconds(Tuning.doorEffectSeconds))
             step = .call
         }
     }

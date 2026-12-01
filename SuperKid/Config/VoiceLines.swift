@@ -13,7 +13,6 @@ enum VoiceLine: String {
     case m2Louder       = "m2_louder"
     case m3StayLow      = "m3_stay_low"
     case m3GreatJob     = "m3_great_job"
-    case m4TapDoor      = "m4_tap_door"
     case m4Outside      = "m4_outside"
 
     var text: String {
@@ -27,7 +26,6 @@ enum VoiceLine: String {
         case .m2Louder:    return "Louder! Like someone is in the next room."   // from the PoC; confirm with the designer
         case .m3StayLow:   return "Stay low. Follow the path to the door."
         case .m3GreatJob:  return "Great job! Stay low and keep going."
-        case .m4TapDoor:   return "Tap the door on your screen."
         case .m4Outside:   return "You made it out! Never go back in."   // from the PoC; not in Figma, confirm with the designer
         }
     }

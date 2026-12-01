@@ -54,6 +54,8 @@ final class DemoAR: NSObject, ObservableObject {
         view.renderOptions.insert(.disableMotionBlur)
         // Simulator only: `-simDrop 0.4` starts with the child already crouched 0.4 m.
         simulatedDrop = UserDefaults.standard.double(forKey: "simDrop")
+        // `-simDoor 1.0` starts with the door 1.0 m away.
+        if UserDefaults.standard.object(forKey: "simDoor") != nil { simulatedDoorDistance = UserDefaults.standard.double(forKey: "simDoor") }
     }
 
     func start() {
