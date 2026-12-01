@@ -18,7 +18,7 @@ struct M2Shout: View {
                 .position(ar.fireHit?.point ?? ar.viewCenter)
 
             VStack(spacing: 0) {
-                MissionTopBar(currentStep: 1, marbles: mission.marbles)
+                MissionTopBar(currentStep: 1)
                     .padding(.top, 32)
                 Spacer()
                 HStack(alignment: .bottom, spacing: 8) {

@@ -5,6 +5,14 @@ struct DemoRoot: View {
     @StateObject private var mission = DemoMission()
 
     var body: some View {
+        ZStack {
+            screen
+            MarbleRewardOverlay(mission: mission)   // the marble effect, above every screen
+        }
+        .environmentObject(mission)
+    }
+
+    @ViewBuilder private var screen: some View {
         switch mission.step {
         case .safety:
             M0SafetyCheck(mission: mission)

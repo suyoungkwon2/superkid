@@ -84,8 +84,11 @@ enum Tuning {
     static let callListenDelay = 2.2
     /// Pause after a correct answer before the next question.
     static let callNextDelay = 1.6
-    /// How long the "+1 marble" tag stays under the counter.
-    static let marbleToastSeconds = 1.6
+    // Marble reward effect (a marble pops up, flies to the counter, the counter bounces).
+    /// Seconds from the pop until the marble reaches the counter (and the number goes up).
+    static let marbleFlightSeconds = 1.15
+    /// How long the pink "+1 marble" tag stays under the counter.
+    static let marbleTagSeconds = 1.4
     /// Shows a small line on the shout and call screens with the current microphone level and the goal (in dB).
     /// Handy for tuning on site. Set to false before the real presentation.
     static let showMicDebug = true

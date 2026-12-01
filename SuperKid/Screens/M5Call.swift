@@ -14,8 +14,7 @@ struct M5Call: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            MissionTopBar(currentStep: 3, marbles: mission.marbles,
-                          toast: mission.marbleToast ? "+1 marble" : nil)
+            MissionTopBar(currentStep: 3)
                 .padding(.top, 32)
                 .zIndex(1)   // draw the "+1 marble" tag above the cards below it
 

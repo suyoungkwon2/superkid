@@ -9,7 +9,7 @@ struct M4Success: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            MissionTopBar(currentStep: 3, marbles: mission.marbles)
+            MissionTopBar(currentStep: 3)
                 .padding(.top, 32)
 
             Spacer(minLength: 0)

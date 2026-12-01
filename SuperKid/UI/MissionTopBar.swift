@@ -5,9 +5,6 @@ import SwiftUI
 struct MissionTopBar: View {
     /// Which step is active, 0 to 3. Earlier steps show a check mark.
     let currentStep: Int
-    let marbles: Int
-    /// A pink tag under the counter, e.g. "+1 marble". nil = hidden.
-    var toast: String? = nil
     var pause: () -> Void = {}
 
     var body: some View {
@@ -23,21 +20,7 @@ struct MissionTopBar: View {
             Spacer().frame(width: 8)
             StepTracker(current: currentStep)
             Spacer()
-            MarbleCounter(count: marbles)
-                .overlay(alignment: .bottom) {
-                    if let toast {
-                        Text(toast)
-                            .font(.custom("Baloo2-ExtraBold", size: 24))
-                            .foregroundStyle(Theme.Colors.textOnAction)
-                            .fixedSize()   // never squeeze the text to the width of the counter
-                            .padding(.horizontal, 22)
-                            .frame(height: 40)
-                            .background(Theme.Colors.praise, in: Capsule())
-                            .offset(y: 42)
-                            .transition(.move(edge: .top).combined(with: .opacity))
-                    }
-                }
-                .animation(.spring(duration: 0.35), value: toast)
+            MarbleCounter()
         }
         .padding(.horizontal, Theme.Layout.edge)
         .frame(height: 92)
@@ -101,23 +84,46 @@ struct StepTracker: View {
     }
 }
 
+// The marble counter. When a marble lands on it, it bounces and a ring flashes around it.
 struct MarbleCounter: View {
-    let count: Int
+    @EnvironmentObject private var mission: DemoMission
+
+    private struct Bounce { var scale = 1.0; var ring = 0.0 }
 
     var body: some View {
         HStack(spacing: 10) {
             Image("marble")
                 .resizable()
                 .scaledToFit()
-                .frame(width: 60, height: 60)
-            Text("\(count)")
+                .frame(width: 52, height: 52)
+                .padding(.leading, 6)
+            Text("\(mission.marbles)")
                 .font(.custom("Nunito-ExtraBold", size: 28))
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .frame(minWidth: 40, alignment: .leading)
+                .contentTransition(.numericText())
+                .animation(.spring(duration: 0.3), value: mission.marbles)
         }
         .padding(.leading, 4)
         .padding(.trailing, 20)
         .frame(height: 64)
         .background(Theme.Colors.surface, in: Capsule())
+        .keyframeAnimator(initialValue: Bounce(), trigger: mission.marbleBump) { content, value in
+            content
+                // The ring only exists while it is growing (ring goes 0 -> 1), and is invisible at rest.
+                .overlay(Capsule().stroke(Theme.Colors.praise, lineWidth: 5)
+                    .scaleEffect(1 + 0.35 * value.ring).opacity(value.ring > 0 ? 1 - value.ring : 0))
+                .scaleEffect(value.scale)
+        } keyframes: { _ in
+            KeyframeTrack(\.scale) {
+                CubicKeyframe(1.28, duration: 0.12)
+                SpringKeyframe(1.0, duration: 0.4, spring: .bouncy)
+            }
+            KeyframeTrack(\.ring) {
+                LinearKeyframe(0.0, duration: 0.01)
+                CubicKeyframe(1.0, duration: 0.5)
+            }
+        }
+        .accessibilityLabel("\(mission.marbles) marbles")
     }
 }

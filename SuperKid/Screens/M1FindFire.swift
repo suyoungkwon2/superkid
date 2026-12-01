@@ -39,7 +39,7 @@ struct M1FindFire: View {
             .id(isSmoke)   // a fresh circle for each target, so no leftover "Fire found!" fades into the smoke step
 
             VStack(spacing: 0) {
-                MissionTopBar(currentStep: 0, marbles: mission.marbles)   // fire and smoke are both step 1, "Fire signs"
+                MissionTopBar(currentStep: 0)   // fire and smoke are both step 1, "Fire signs"
                     .padding(.top, 32)   // sits under the iPad status bar, like the Figma frame
                 Spacer()
                 HStack {

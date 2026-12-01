@@ -30,7 +30,7 @@ struct M3StayLow: View {
             }
 
             VStack(spacing: 0) {
-                MissionTopBar(currentStep: 2, marbles: mission.marbles)
+                MissionTopBar(currentStep: 2)
                     .padding(.top, 32)
                 Spacer()
                 if ar.isSimulated { simulatorControls }

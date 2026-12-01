@@ -21,6 +21,8 @@ final class DemoMission: ObservableObject {
     @Published private(set) var targetProgress = 0.0   // 0...1, how full the circle is
     @Published private(set) var targetFound = false    // true while the "found!" ring is showing
     @Published private(set) var marbles = 0
+    @Published private(set) var rewardTicket = 0       // goes up every time a marble is earned (starts the flying-marble effect)
+    @Published private(set) var marbleBump = 0         // goes up when the marble reaches the counter (the counter bounces)
 
     // M5
     enum CallPhase: Equatable { case ready, question(Int), done }
@@ -32,7 +34,6 @@ final class DemoMission: ObservableObject {
     private static let questionVoices: [VoiceLine] = [.m5Q1, .m5Q2, .m5Q3]
     @Published private(set) var callPhase: CallPhase = .ready
     @Published private(set) var answersDone = 0        // 0...3 puzzle pieces
-    @Published private(set) var marbleToast = false    // the pink "+1 marble" tag
     @Published private(set) var callStart: Date?
     @Published private(set) var speechLevel = 0.0      // 0...1, moves the green sound bars
 
@@ -71,6 +72,10 @@ final class DemoMission: ObservableObject {
         // Developer shortcuts (used with the Simulator): `-startAtFindSmoke` skips the safety check,
         // `-startAtShout` jumps straight to the shout screen.
         let arguments = CommandLine.arguments
+        // `-testReward` gives one marble after 1 s, to look at the marble effect.
+        if arguments.contains("-testReward") {
+            Task { try? await Task.sleep(for: .seconds(1)); awardMarble() }
+        }
         if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") || arguments.contains("-startAtSuccess") || arguments.contains("-startAtCall") {
             checked = Set(0..<Self.safetyCheckCount)
             confirmSafety()
@@ -101,6 +106,18 @@ final class DemoMission: ObservableObject {
     }
 
     func say(_ line: VoiceLine) { voice.say(line) }
+
+    // MARK: Marbles
+
+    // A step was passed: start the flying-marble effect. The number goes up when the marble lands on the counter.
+    private func awardMarble() {
+        rewardTicket += 1
+        Task {
+            try? await Task.sleep(for: .seconds(Tuning.marbleFlightSeconds))
+            marbles += 1
+            marbleBump += 1
+        }
+    }
 
     // MARK: M0
 
@@ -155,6 +172,7 @@ final class DemoMission: ObservableObject {
         targetFound = true
         let wasSmoke = step == .findSmoke
         say(wasSmoke ? .m1SmokeFound : .m1FireFound)
+        awardMarble()
         Task {
             try? await Task.sleep(for: .seconds(Tuning.foundBannerSeconds))
             if wasSmoke {
@@ -203,6 +221,7 @@ final class DemoMission: ObservableObject {
 
         if shoutHeld >= Tuning.shoutDuration {
             audio.stopListening()
+            awardMarble()
             startLow()
         } else if shoutQuietTime >= Tuning.shoutReminderSeconds {
             shoutQuietTime = 0
@@ -256,6 +275,7 @@ final class DemoMission: ObservableObject {
     // The door swings open, then the success screen appears.
     private func openDoor() {
         doorOpened = true
+        awardMarble()
         Task {
             try? await Task.sleep(for: .seconds(Tuning.doorToSuccessDelay))
             step = .success
@@ -269,7 +289,6 @@ final class DemoMission: ObservableObject {
         callPhase = .ready
         answersDone = 0
         callStart = nil
-        marbleToast = false
         step = .call
         say(.m5BeforeCall)
     }
@@ -328,12 +347,7 @@ final class DemoMission: ObservableObject {
         audio.stopListening()
         speechLevel = 0
         answersDone = index + 1
-        marbles += 1
-        marbleToast = true
-        Task {
-            try? await Task.sleep(for: .seconds(Tuning.marbleToastSeconds))
-            marbleToast = false
-        }
+        awardMarble()
         Task {
             try? await Task.sleep(for: .seconds(Tuning.callNextDelay))
             if index + 1 < Self.questions.count {
