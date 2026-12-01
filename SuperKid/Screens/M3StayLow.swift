@@ -3,7 +3,7 @@ import SwiftUI
 // M3 · Stay low & go. Figma: page "7.Demo" > section "Acting" > frames 992:9288 (standing) and 992:9156 (low).
 // Smoke fills the top of the screen. The lower the child holds the tablet, the higher the smoke floats.
 // The child walks (low) toward the front door, guided by the green arrow. Close to the door
-// (Tuning.doorOpenRange) it swings open, the screen glows bright ("you are safe"), then fades back.
+// (Tuning.doorOpenRange) it swings open, then the success screen (M4) appears.
 struct M3StayLow: View {
     @ObservedObject var mission: DemoMission
     @ObservedObject var ar: DemoAR
@@ -35,7 +35,7 @@ struct M3StayLow: View {
                 Spacer()
                 if ar.isSimulated { simulatorControls }
                 HStack {
-                    let line: VoiceLine = mission.doorOpened ? .m4Outside : (mission.isLow ? .m3GreatJob : .m3StayLow)
+                    let line: VoiceLine = mission.isLow ? .m3GreatJob : .m3StayLow
                     TeacherBubble(
                         teacherImage: mission.isLow ? "teacher_good" : "teacher_try",
                         text: line.text,
@@ -48,7 +48,6 @@ struct M3StayLow: View {
                 .padding(.bottom, Theme.Layout.edge)
             }
 
-            SafeGlow(trigger: mission.doorOpened)   // the door opened: bright flash, then back to normal
         }
         .ignoresSafeArea()
     }

@@ -14,13 +14,10 @@ struct DemoRoot: View {
             M2Shout(mission: mission, ar: mission.ar)
         case .low:
             M3StayLow(mission: mission, ar: mission.ar)
+        case .success:
+            M4Success(mission: mission)
         case .call:
-            // Placeholder until the M5 milestone.
-            Text("Next: M5 Call 911")
-                .font(Theme.Fonts.title)
-                .foregroundStyle(Theme.Colors.textPrimary)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Theme.Colors.primarySubtle.ignoresSafeArea())
+            M5Call(mission: mission)
         }
     }
 }

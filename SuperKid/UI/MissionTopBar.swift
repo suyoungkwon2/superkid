@@ -6,6 +6,8 @@ struct MissionTopBar: View {
     /// Which step is active, 0 to 3. Earlier steps show a check mark.
     let currentStep: Int
     let marbles: Int
+    /// A pink tag under the counter, e.g. "+1 marble". nil = hidden.
+    var toast: String? = nil
     var pause: () -> Void = {}
 
     var body: some View {
@@ -22,6 +24,19 @@ struct MissionTopBar: View {
             StepTracker(current: currentStep)
             Spacer()
             MarbleCounter(count: marbles)
+                .overlay(alignment: .bottom) {
+                    if let toast {
+                        Text(toast)
+                            .font(.custom("Baloo2-ExtraBold", size: 24))
+                            .foregroundStyle(Theme.Colors.textOnAction)
+                            .padding(.horizontal, 22)
+                            .frame(height: 40)
+                            .background(Theme.Colors.praise, in: Capsule())
+                            .offset(y: 46)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                    }
+                }
+                .animation(.spring(duration: 0.35), value: toast)
         }
         .padding(.horizontal, Theme.Layout.edge)
         .frame(height: 92)

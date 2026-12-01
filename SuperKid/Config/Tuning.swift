@@ -77,15 +77,15 @@ enum Tuning {
     static let requireLowAtDoor = true
     /// The child must stay in range this long (seconds) so walking past quickly does not open it.
     static let doorOpenHold = 0.4
-    /// How long the door takes to swing open.
+    /// How long the door takes to swing open. The success screen appears shortly after.
     static let doorOpenSeconds = 1.0
-    /// The bright "you are safe" flash: starts after `doorGlowDelay`, brightens for `doorGlowRise`,
-    /// stays bright for `doorGlowHold`, then fades out over `doorGlowFall`. The next step starts when it is over.
-    static let doorGlowDelay = 0.3
-    static let doorGlowRise = 0.9
-    static let doorGlowHold = 0.7
-    static let doorGlowFall = 1.4
-    static var doorEffectSeconds: Double { doorGlowDelay + doorGlowRise + doorGlowHold + doorGlowFall + 0.2 }
+    static let doorToSuccessDelay = 1.5
+    // M5 call. The operator asks, then the microphone starts listening this long after (so it does not hear the operator).
+    static let callListenDelay = 2.2
+    /// Pause after a correct answer before the next question.
+    static let callNextDelay = 1.6
+    /// How long the "+1 marble" tag stays under the counter.
+    static let marbleToastSeconds = 1.6
     /// How long "Fire found!" / "Smoke found!" stays on screen before the next step.
     static let foundBannerSeconds = 1.6
 }

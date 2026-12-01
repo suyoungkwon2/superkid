@@ -10,7 +10,8 @@ final class DemoMission: ObservableObject {
         case findFire    // M1b keep the fire in the circle until it fills
         case shout       // M2 shout "Fire!" at the fire you found
         case low         // M3 stay low and walk to the door
-        case call        // M5 (next milestone)
+        case success     // M4 the door opened: "You made it out!"
+        case call        // M5 practice call to 911
     }
 
     @Published private(set) var step: Step = .safety
@@ -21,13 +22,27 @@ final class DemoMission: ObservableObject {
     @Published private(set) var targetFound = false    // true while the "found!" ring is showing
     @Published private(set) var marbles = 0
 
+    // M5
+    enum CallPhase: Equatable { case ready, question(Int), done }
+    static let questions: [(question: String, answer: String)] = [
+        ("What’s your emergency?", "“There is a fire in my kitchen.”"),
+        ("Where are you?", "“My address is …”"),
+        ("Who are you?", "“My name is …”"),
+    ]
+    private static let questionVoices: [VoiceLine] = [.m5Q1, .m5Q2, .m5Q3]
+    @Published private(set) var callPhase: CallPhase = .ready
+    @Published private(set) var answersDone = 0        // 0...3 puzzle pieces
+    @Published private(set) var marbleToast = false    // the pink "+1 marble" tag
+    @Published private(set) var callStart: Date?
+    @Published private(set) var speechLevel = 0.0      // 0...1, moves the green sound bars
+
     // M2
     @Published private(set) var shoutLevel = 0.0       // 0...1, how full the loudness bar is
     @Published private(set) var micMessage: String?    // shown instead of "Listening…" if something is wrong
 
     // M3
     @Published private(set) var isLow = false          // true while the tablet is held low enough
-    @Published private(set) var doorOpened = false     // true once the child is close enough: door swings open, screen glows
+    @Published private(set) var doorOpened = false     // true once the child is close enough: the door swings open
 
     let ar = DemoAR()
     let audio = MissionAudio()      // microphone loudness (reused from the PoC)
@@ -38,6 +53,9 @@ final class DemoMission: ObservableObject {
     private var standingTime = 0.0
     private var sinceLastLine = 99.0
     private var arrivalHeld = 0.0
+    private var callHeld = 0.0
+    private var callQuietTime = 0.0
+    private var callNeedsSilence = true
 
     static let safetyCheckCount = 4
     var allChecked: Bool { checked.count == Self.safetyCheckCount }
@@ -52,7 +70,7 @@ final class DemoMission: ObservableObject {
         // Developer shortcuts (used with the Simulator): `-startAtFindSmoke` skips the safety check,
         // `-startAtShout` jumps straight to the shout screen.
         let arguments = CommandLine.arguments
-        if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") {
+        if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") || arguments.contains("-startAtSuccess") || arguments.contains("-startAtCall") {
             checked = Set(0..<Self.safetyCheckCount)
             confirmSafety()
         }
@@ -63,6 +81,17 @@ final class DemoMission: ObservableObject {
         }
         if arguments.contains("-startAtLow") {
             startLow()
+        }
+        if arguments.contains("-startAtSuccess") {
+            step = .success
+        }
+        if arguments.contains("-startAtCall") {
+            startCall()
+            // `-callPhase 1...3` shows question 1...3, `-callPhase 4` shows "Call complete".
+            let phase = UserDefaults.standard.integer(forKey: "callPhase")
+            if phase >= 1 { tapCallButton() }
+            if phase >= 2 { answersDone = phase - 1; callPhase = .question(phase - 1); marbles = phase - 1 }
+            if phase == 4 { answersDone = 3; callPhase = .done; marbles = 3 }
         }
     }
 
@@ -97,6 +126,7 @@ final class DemoMission: ObservableObject {
         case .findFire:  dwell(on: ar.fireHit, dt)
         case .shout:     shoutTick(dt)
         case .low:       lowTick(dt)
+        case .call:      callTick(dt)
         default: break
         }
     }
@@ -218,13 +248,109 @@ final class DemoMission: ObservableObject {
 
     // MARK: M4 · the door opens
 
-    // The door swings open and the screen glows bright (you are safe), then it fades back. Then the call step starts.
+    // The door swings open, then the success screen appears.
     private func openDoor() {
         doorOpened = true
-        say(.m4Outside)
         Task {
-            try? await Task.sleep(for: .seconds(Tuning.doorEffectSeconds))
-            step = .call
+            try? await Task.sleep(for: .seconds(Tuning.doorToSuccessDelay))
+            step = .success
+            say(.m4Outside)
         }
+    }
+
+    // MARK: M5 · practice call to 911
+
+    func startCall() {
+        callPhase = .ready
+        answersDone = 0
+        callStart = nil
+        marbleToast = false
+        step = .call
+        say(.m5BeforeCall)
+    }
+
+    // The child taps the green button on the practice phone: the call starts and the operator asks question 1.
+    func tapCallButton() {
+        guard callPhase == .ready else { return }
+        callStart = Date()
+        askQuestion(0)
+    }
+
+    private func askQuestion(_ index: Int) {
+        callPhase = .question(index)
+        callHeld = 0
+        callQuietTime = 0
+        callNeedsSilence = true
+        say(Self.questionVoices[index])
+        listenTask?.cancel()
+        listenTask = Task {
+            guard await audio.requestMicrophone() else { micMessage = "Turn on Microphone in Settings."; return }
+            // Wait until the operator has finished, so the microphone does not hear the operator.
+            try? await Task.sleep(for: .seconds(Tuning.callListenDelay))
+            guard !Task.isCancelled, step == .call, callPhase == .question(index) else { return }
+            do { try audio.listen() } catch { micMessage = "The microphone is not working." }
+        }
+    }
+
+    private func callTick(_ dt: Double) {
+        guard case .question(let index) = callPhase, audio.isListening else { speechLevel = 0; return }
+        let decibels = audio.level
+        speechLevel = min(max((decibels - Tuning.meterFloorDB) / (-25 - Tuning.meterFloorDB), 0), 1)
+        guard !voice.isBusy else { callHeld = 0; return }   // ignore the operator's own voice
+
+        // The microphone must hear quiet first, so a leftover sound does not count as the answer.
+        if callNeedsSilence {
+            if decibels < Tuning.speechThreshold { callNeedsSilence = false }
+            return
+        }
+        // Speaking for a moment passes. The judge is volume, not words.
+        if decibels >= Tuning.speechThreshold { callHeld += dt } else { callHeld = max(0, callHeld - dt) }
+        callQuietTime = callHeld > 0 ? 0 : callQuietTime + dt
+
+        if callHeld >= Tuning.speechDuration {
+            answerAccepted(index)
+        } else if callQuietTime >= Tuning.quietReminderTime {
+            callQuietTime = 0
+            say(Self.questionVoices[index])   // ask again
+        }
+    }
+
+    private func answerAccepted(_ index: Int) {
+        audio.stopListening()
+        speechLevel = 0
+        answersDone = index + 1
+        marbles += 1
+        marbleToast = true
+        Task {
+            try? await Task.sleep(for: .seconds(Tuning.marbleToastSeconds))
+            marbleToast = false
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(Tuning.callNextDelay))
+            if index + 1 < Self.questions.count {
+                askQuestion(index + 1)
+            } else {
+                callPhase = .done
+                say(.m5Done)
+            }
+        }
+    }
+
+    // "Try it for real": start the whole mission again from the safety check.
+    func restart() {
+        listenTask?.cancel()
+        audio.stop()
+        ar.stop()
+        voice.stop()
+        checked = []
+        marbles = 0
+        targetProgress = 0
+        targetFound = false
+        doorOpened = false
+        isLow = false
+        callPhase = .ready
+        answersDone = 0
+        callStart = nil
+        step = .safety
     }
 }
