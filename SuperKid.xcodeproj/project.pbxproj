@@ -7,11 +7,11 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		84C9564D7C0F68776E55DC52 /* SuperKid.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = SuperKid.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		84C9564D7C0F68776E55DC52 /* SuperKid.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SuperKid.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
-		CE0896937273702F027143DC /* PBXFileSystemSynchronizedBuildFileExceptionSet */ = {
+		CE0896937273702F027143DC /* Exceptions for "SuperKid" folder in "SuperKid" target */ = {
 			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
 			membershipExceptions = (
 				Info.plist,
@@ -24,11 +24,7 @@
 		B14CAC1E47491796DB5A70FB /* SuperKid */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
-				CE0896937273702F027143DC /* PBXFileSystemSynchronizedBuildFileExceptionSet */,
-			);
-			explicitFileTypes = {
-			};
-			explicitFolders = (
+				CE0896937273702F027143DC /* Exceptions for "SuperKid" folder in "SuperKid" target */,
 			);
 			path = SuperKid;
 			sourceTree = "<group>";
@@ -84,8 +80,6 @@
 			attributes = {
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
-				TargetAttributes = {
-				};
 			};
 			buildConfigurationList = 15B250AD8C2A910D36B3FC3C /* Build configuration list for PBXProject "SuperKid" */;
 			developmentRegion = en;
@@ -132,6 +126,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = YZVFY2D4GM;
 				INFOPLIST_FILE = SuperKid/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
@@ -149,6 +144,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
+				DEVELOPMENT_TEAM = YZVFY2D4GM;
 				INFOPLIST_FILE = SuperKid/Info.plist;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

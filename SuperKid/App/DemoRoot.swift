@@ -11,8 +11,10 @@ struct DemoRoot: View {
         case .findFire, .findSmoke:
             M1FindFire(mission: mission, ar: mission.ar)
         case .shout:
-            // Placeholder until the M2 milestone.
-            Text("Next: M2 Shout “Fire!”")
+            M2Shout(mission: mission, ar: mission.ar)
+        case .low:
+            // Placeholder until the M3 milestone.
+            Text("Next: M3 Stay low & go")
                 .font(Theme.Fonts.title)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)

@@ -1,8 +1,9 @@
 import SwiftUI
 
-// M1 · Fire signs: find the fire, then find the smoke on the ceiling.
+// M1 · Fire signs: find the smoke on the ceiling first, then find the fire.
 // Figma: page "7.Demo" > section "Acting" > frames 992:9058, 992:9049, 992:9073 (fire).
 // The smoke search has no frame of its own in Figma; it reuses the same circle and the smoke art.
+// Order (decided Dec 1): smoke first, then fire, then M2 shout.
 // The child holds the iPad with both hands and turns around. No touching: when the target stays
 // inside the circle for `Tuning.dwellSeconds`, the circle fills and the target counts as found.
 struct M1FindFire: View {
@@ -25,9 +26,9 @@ struct M1FindFire: View {
             }
 
             if isSmoke {
-                if let hit = ar.smokeHit { smokeSprite(at: hit) }
+                if let hit = ar.smokeHit { SmokeSprite(hit: hit) }
             } else {
-                if let hit = ar.fireHit { fireSprite(at: hit) }
+                if let hit = ar.fireHit { FireSprite(hit: hit) }
             }
 
             TargetRing(
@@ -56,37 +57,5 @@ struct M1FindFire: View {
             }
         }
         .ignoresSafeArea()   // everything uses full-screen coordinates, same as the AR view
-    }
-
-    // The flame picture, centered on the fire's spot. Smaller when farther away.
-    private func fireSprite(at hit: ScreenHit) -> some View {
-        let height = min(max(Tuning.fireSpriteHeightAt1m / Double(max(hit.distance, 0.5)),
-                             Tuning.fireSpriteMinHeight), Tuning.fireSpriteMaxHeight)
-        let width = height * 160.195 / 179   // keep the Figma proportions
-        return Image("fire")
-            .resizable()
-            .scaledToFit()
-            .frame(width: width, height: height)
-            .position(x: hit.point.x, y: hit.point.y)   // the middle of the flame is what must reach the circle
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-
-    // The smoke cloud on the ceiling, centered on its spot. Smaller when farther away.
-    private func smokeSprite(at hit: ScreenHit) -> some View {
-        let width = min(max(Tuning.smokeSpriteWidthAt1m / Double(max(hit.distance, 0.5)),
-                            Tuning.smokeSpriteMinWidth), Tuning.smokeSpriteMaxWidth)
-        let height = width * 509.546 / 1408   // keep the Figma proportions
-        return Image("smoke")
-            .resizable()
-            .scaledToFit()
-            .frame(width: width, height: height)
-            // The Figma art is a wide band. Fade its edges so it reads as a cloud, not a cut-out rectangle.
-            .mask(EllipticalGradient(colors: [.black, .black, .clear], center: .center,
-                                     startRadiusFraction: 0.35, endRadiusFraction: 0.5))
-            .opacity(0.9)
-            .position(x: hit.point.x, y: hit.point.y)
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
     }
 }

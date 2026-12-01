@@ -13,6 +13,7 @@ If a file is missing, the app falls back to the iPad's built-in voice (AVSpeechS
 | `m1_smoke_found` | M1 smoke found | TODO: confirm. Screen shows the label "Smoke found!" |
 | `m1_fire_found` | M1 → M2 | TODO: confirm. Screen shows the label "Fire found!" |
 | `m2_shout` | M2 Shout | Shout "Fire!" (shown as the card title) |
+| `m2_louder` | M2 Shout (child is quiet) | Louder! Like someone is in the next room. |
 | `m3_stay_low` | M3 Stay low & go | Stay low. Follow the path to the door. |
 | `m3_great_job` | M3 (child is low) | Great job! Stay low and keep going. |
 | `m4_tap_door` | M4a Front door | Tap the door on your screen. |

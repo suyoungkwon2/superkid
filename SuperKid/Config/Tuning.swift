@@ -42,6 +42,15 @@ enum Tuning {
     static let smokeSpriteWidthAt1m = 900.0
     static let smokeSpriteMinWidth = 240.0
     static let smokeSpriteMaxWidth = 560.0
+    // M2 shout. The loudness bar runs from `meterFloorDB` (empty) to `meterTopDB` (full).
+    // Shouting past `shoutThreshold` (the "Goal" mark on the bar) for `shoutDuration` seconds passes.
+    // Both values are in dB; closer to 0 is louder. Try it on the iPad and adjust.
+    static let meterFloorDB = -60.0
+    static let meterTopDB = -30.7
+    /// The microphone starts listening this long after the teacher starts talking, so it does not hear the teacher.
+    static let shoutListenDelay = 1.8
+    /// If the child stays quiet this long, the teacher says "Louder!".
+    static let shoutReminderSeconds = 8.0
     /// How long "Fire found!" / "Smoke found!" stays on screen before the next step.
     static let foundBannerSeconds = 1.6
 }

@@ -6,9 +6,10 @@ import SwiftUI
 final class DemoMission: ObservableObject {
     enum Step {
         case safety      // M0 Check 4 things
-        case findFire    // M1a keep the fire in the circle until it fills
-        case findSmoke   // M1b look up and keep the ceiling smoke in the circle until it fills
-        case shout       // M2 (next milestone)
+        case findSmoke   // M1a look up and keep the ceiling smoke in the circle until it fills
+        case findFire    // M1b keep the fire in the circle until it fills
+        case shout       // M2 shout "Fire!" at the fire you found
+        case low         // M3 (next milestone)
     }
 
     @Published private(set) var step: Step = .safety
@@ -16,21 +17,41 @@ final class DemoMission: ObservableObject {
 
     // M1
     @Published private(set) var targetProgress = 0.0   // 0...1, how full the circle is
-    @Published private(set) var targetFound = false    // true while the "found!" banner is showing
+    @Published private(set) var targetFound = false    // true while the "found!" ring is showing
     @Published private(set) var marbles = 0
 
+    // M2
+    @Published private(set) var shoutLevel = 0.0       // 0...1, how full the loudness bar is
+    @Published private(set) var micMessage: String?    // shown instead of "Listening…" if something is wrong
+
     let ar = DemoAR()
+    let audio = MissionAudio()      // microphone loudness (reused from the PoC)
     private let voice = TeacherVoice()
+    private var shoutHeld = 0.0
+    private var shoutQuietTime = 0.0
+    private var listenTask: Task<Void, Never>?
 
     static let safetyCheckCount = 4
     var allChecked: Bool { checked.count == Self.safetyCheckCount }
 
+    /// Where the "Goal" mark sits on the loudness bar, 0...1 (worked out from the tuning numbers).
+    var shoutGoal: Double {
+        (Tuning.shoutThreshold - Tuning.meterFloorDB) / (Tuning.meterTopDB - Tuning.meterFloorDB)
+    }
+
     init() {
         ar.onFrame = { [weak self] dt in self?.tick(dt) }
-        // Developer shortcut: launch with the argument `-startAtFindFire` to skip the safety check.
-        if CommandLine.arguments.contains("-startAtFindFire") {
+        // Developer shortcuts (used with the Simulator): `-startAtFindSmoke` skips the safety check,
+        // `-startAtShout` jumps straight to the shout screen.
+        let arguments = CommandLine.arguments
+        if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") {
             checked = Set(0..<Self.safetyCheckCount)
             confirmSafety()
+        }
+        if arguments.contains("-startAtShout") {
+            step = .shout
+            targetFound = true
+            beginShout()
         }
     }
 
@@ -46,9 +67,9 @@ final class DemoMission: ObservableObject {
         guard allChecked else { return }
         targetProgress = 0
         targetFound = false
-        step = .findFire
+        step = .findSmoke
         ar.start()
-        say(.m1FindFire)
+        say(.m1FindSmoke)
     }
 
     // There is no Home screen yet, so Back just clears the ticks and stops the voice.
@@ -57,41 +78,88 @@ final class DemoMission: ObservableObject {
         checked.removeAll()
     }
 
-    // MARK: M1
+    // MARK: Called about 30 times a second while the AR camera is on
 
-    // Runs about 30 times a second while the AR camera is on.
     private func tick(_ dt: Double) {
-        let target: ScreenHit?
         switch step {
-        case .findFire:  target = ar.fireHit
-        case .findSmoke: target = ar.smokeHit
-        default: return
+        case .findSmoke: dwell(on: ar.smokeHit, dt)
+        case .findFire:  dwell(on: ar.fireHit, dt)
+        case .shout:     shoutTick(dt)
+        default: break
         }
+    }
+
+    // MARK: M1 · find the smoke, then the fire
+
+    // The circle fills while the target stays inside it, and empties a bit faster when it leaves,
+    // so a quick glance does not count.
+    private func dwell(on target: ScreenHit?, _ dt: Double) {
         guard !targetFound else { return }
         let inside = target.map { hit in
             hypot(hit.point.x - ar.viewCenter.x, hit.point.y - ar.viewCenter.y) <= Tuning.ringRadius
         } ?? false
-        // Fills in `dwellSeconds`, empties a bit faster, so a quick glance does not count.
         let change = inside ? dt / Tuning.dwellSeconds : -dt / Tuning.dwellSeconds * Tuning.dwellDrainSpeed
         targetProgress = min(max(targetProgress + change, 0), 1)
         if targetProgress >= 1 { targetWasFound() }
     }
 
-    // Shows the "found!" banner for a moment, then moves on: fire -> smoke -> shout.
+    // Shows the "found!" ring for a moment, then moves on: smoke -> fire -> shout.
     private func targetWasFound() {
         targetFound = true
-        let wasFire = step == .findFire
-        say(wasFire ? .m1FireFound : .m1SmokeFound)
+        let wasSmoke = step == .findSmoke
+        say(wasSmoke ? .m1SmokeFound : .m1FireFound)
         Task {
             try? await Task.sleep(for: .seconds(Tuning.foundBannerSeconds))
-            targetProgress = 0
-            targetFound = false
-            if wasFire {
-                step = .findSmoke
-                say(.m1FindSmoke)
+            if wasSmoke {
+                targetProgress = 0
+                targetFound = false
+                step = .findFire
+                say(.m1FindFire)
             } else {
+                // The fire stays "found" (solid ring around it) while the child shouts at it.
                 step = .shout
+                beginShout()
             }
+        }
+    }
+
+    // MARK: M2 · shout at the fire
+
+    private func beginShout() {
+        shoutHeld = 0
+        shoutQuietTime = 0
+        shoutLevel = 0
+        micMessage = nil
+        say(.m2Shout)
+        listenTask?.cancel()
+        listenTask = Task {
+            guard await audio.requestMicrophone() else {
+                micMessage = "Turn on Microphone in Settings."
+                return
+            }
+            // Wait until the teacher has finished, so the microphone does not hear the teacher.
+            try? await Task.sleep(for: .seconds(Tuning.shoutListenDelay))
+            guard !Task.isCancelled, step == .shout else { return }
+            do { try audio.listen() } catch { micMessage = "The microphone is not working." }
+        }
+    }
+
+    private func shoutTick(_ dt: Double) {
+        guard audio.isListening else { return }
+        let decibels = audio.level
+        shoutLevel = min(max((decibels - Tuning.meterFloorDB) / (Tuning.meterTopDB - Tuning.meterFloorDB), 0), 1)
+        guard !voice.isBusy else { shoutHeld = 0; return }   // ignore the teacher's own voice
+
+        // Loud enough for a short moment passes. The judge is volume, not words.
+        if decibels >= Tuning.shoutThreshold { shoutHeld += dt } else { shoutHeld = max(0, shoutHeld - dt) }
+        shoutQuietTime = shoutHeld > 0 ? 0 : shoutQuietTime + dt
+
+        if shoutHeld >= Tuning.shoutDuration {
+            audio.stopListening()
+            step = .low
+        } else if shoutQuietTime >= Tuning.shoutReminderSeconds {
+            shoutQuietTime = 0
+            say(.m2Louder)
         }
     }
 }
