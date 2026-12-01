@@ -45,6 +45,9 @@ final class DemoMission: ObservableObject {
     // M3
     @Published private(set) var isLow = false          // true while the tablet is held low enough
     @Published private(set) var doorOpened = false     // true once the child is close enough: the door swings open
+    @Published private(set) var lowBriefing = true     // "Hold the iPad with one hand" card, shown before the walk starts
+    @Published private(set) var voiceMode = false      // true while bent very low: screen dark, the teacher guides by voice
+    @Published private(set) var lowLine: VoiceLine = .m3StayLow   // the line shown in the teacher's bubble
 
     let ar = DemoAR()
     let audio = MissionAudio()      // microphone loudness (reused from the PoC)
@@ -55,6 +58,9 @@ final class DemoMission: ObservableObject {
     private var standingTime = 0.0
     private var sinceLastLine = 99.0
     private var arrivalHeld = 0.0
+    private var slipTime = 0.0
+    private var turnTime = 0.0
+    private var almostThereSaid = false
     private var callHeld = 0.0
     private var callQuietTime = 0.0
     private var callListenTime = 0.0
@@ -242,12 +248,32 @@ final class DemoMission: ObservableObject {
         standingTime = 0
         sinceLastLine = 0
         arrivalHeld = 0
+        slipTime = 0
+        turnTime = 0
+        almostThereSaid = false
+        voiceMode = false
+        lowBriefing = true
         step = .low
-        say(.m3StayLow)
+        sayLow(.m3OneHand)   // first the "hold the iPad with one hand" card; the walk starts when the child taps Got it
+    }
+
+    // The child tapped "Got it": the walk begins.
+    func startWalking() {
+        guard lowBriefing else { return }
+        lowBriefing = false
+        sinceLastLine = 0
+        sayLow(.m3StayLow)
+    }
+
+    // Says a line and shows it in the bubble. Resets the "time since the last line" counter.
+    private func sayLow(_ line: VoiceLine) {
+        lowLine = line
+        sinceLastLine = 0
+        voice.say(line)
     }
 
     private func lowTick(_ dt: Double) {
-        guard !doorOpened else { return }   // the door effect is playing; nothing else to do
+        guard !lowBriefing, !doorOpened else { return }   // waiting for "Got it", or the door effect is playing
         sinceLastLine += dt
         // A little hysteresis (0.05 m) so the picture does not flicker right at the edge.
         let drop = ar.heightDrop
@@ -257,17 +283,17 @@ final class DemoMission: ObservableObject {
             isLow = nowLow
             standingTime = 0
             if nowLow && sinceLastLine >= 3 {
-                say(.m3GreatJob)          // "Great job! Stay low and keep going."
-                sinceLastLine = 0
+                sayLow(.m3GreatJob)          // "Great job! Stay low and keep going."
             }
         } else if !nowLow {
             standingTime += dt
             // Standing up again: remind them, but not too often.
             if standingTime >= 1.5 && sinceLastLine >= Tuning.uprightReminderSeconds {
-                say(.m3StayLow)
-                sinceLastLine = 0
+                sayLow(.m3StayLow)
             }
         }
+
+        voiceTick(drop: drop, dt)
 
         // Close enough to the door (and low, if required) for a moment: the door opens by itself.
         let atDoor = ar.doorDistance <= Tuning.doorOpenRange && (isLow || !Tuning.requireLowAtDoor)
@@ -275,11 +301,48 @@ final class DemoMission: ObservableObject {
         if arrivalHeld >= Tuning.doorOpenHold { openDoor() }
     }
 
+    // Voice mode: when the child is bent very low, the screen goes dark and the teacher guides by voice
+    // ("Lower!", "That's low enough!", "Turn left", "Almost there!"). Not low enough: the child watches the screen as usual.
+    private func voiceTick(drop: Double, _ dt: Double) {
+        if !voiceMode {
+            guard drop >= Tuning.voiceModeDrop else { return }
+            voiceMode = true
+            slipTime = 0
+            turnTime = 0
+            sayLow(.m3LowEnough)        // "That's low enough! Keep going. I'll guide you."
+            return
+        }
+        if drop < Tuning.voiceModeExitDrop {
+            voiceMode = false           // came back up: the screen is back
+            return
+        }
+
+        // Wait until the teacher has finished talking and a short gap has passed.
+        let canSpeak = sinceLastLine >= Tuning.voiceCoachGap && !voice.isBusy
+
+        slipTime = drop < Tuning.voiceModeDrop ? slipTime + dt : 0
+        let angle = ar.doorAngle * 180 / .pi
+        turnTime = Tuning.voiceTurnCoach && abs(angle) > Tuning.voiceTurnDegrees ? turnTime + dt : 0
+
+        guard canSpeak else { return }
+        if !almostThereSaid && ar.doorDistance <= Tuning.almostThereRange {
+            almostThereSaid = true
+            sayLow(.m3AlmostThere)
+        } else if slipTime >= Tuning.voiceSlipSeconds {
+            slipTime = 0
+            sayLow(.m3Lower)
+        } else if turnTime >= Tuning.voiceTurnHold {
+            turnTime = 0
+            sayLow(angle < 0 ? .m3TurnLeft : .m3TurnRight)
+        }
+    }
+
     // MARK: M4 · the door opens
 
     // The door swings open, then the success screen appears.
     private func openDoor() {
         doorOpened = true
+        voiceMode = false   // the screen comes back for the success moment
         awardMarble()
         Task {
             try? await Task.sleep(for: .seconds(Tuning.doorToSuccessDelay))
@@ -404,6 +467,8 @@ final class DemoMission: ObservableObject {
         targetFound = false
         doorOpened = false
         isLow = false
+        voiceMode = false
+        lowBriefing = true
         callPhase = .ready
         answersDone = 0
         callStart = nil

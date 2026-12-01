@@ -69,6 +69,23 @@ enum Tuning {
     static let cameraHeightAboveFloor = 1.1
     /// The teacher repeats "Stay low" at most this often while the child stands up.
     static let uprightReminderSeconds = 6.0
+    // M3 voice mode. When the child is bent very low (crawling, tablet in one hand), the screen goes dark and
+    // the teacher guides by voice only. "Drop" is in meters, like `lowDrop`.
+    /// Voice mode starts when the tablet has dropped this much (deeper than `lowDrop`).
+    static let voiceModeDrop = 0.45
+    /// Voice mode ends (screen comes back) when the drop gets smaller than this. Lower than `voiceModeDrop` so it does not flicker.
+    static let voiceModeExitDrop = 0.38
+    /// In voice mode, if the child rises above `voiceModeDrop` for this long (seconds), the teacher says "Lower!".
+    static let voiceSlipSeconds = 1.5
+    /// Least time (seconds) between two coaching lines, so the teacher does not talk over herself.
+    static let voiceCoachGap = 4.0
+    /// "Almost there!" is said once when the door is this close (meters).
+    static let almostThereRange = 2.0
+    /// In voice mode the teacher says "Turn left/right" when the door is more than this many degrees off to one side
+    /// for `voiceTurnHold` seconds. Set `voiceTurnCoach` to false to turn this off.
+    static let voiceTurnCoach = true
+    static let voiceTurnDegrees = 35.0
+    static let voiceTurnHold = 1.5
     // M4 door. The door picture is drawn 2 m tall; on screen that is this many points tall at 1 m away.
     static let doorSpriteHeightAt1m = 1790.0
     /// The door opens by itself once the child is this close to it (meters, measured on the floor).

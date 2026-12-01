@@ -23,6 +23,19 @@ struct M3StayLow: View {
             if !mission.doorOpened { DoorGuide(hit: ar.doorHit, angle: ar.doorAngle) }
             SmokeBand(cover: cover)
 
+            // Voice mode: the child is crawling and not looking, so the screen goes dark and calm.
+            if mission.voiceMode {
+                Color.black.opacity(0.78).ignoresSafeArea().transition(.opacity)
+                VStack(spacing: 16) {
+                    Image(systemName: "ear.fill").font(.system(size: 96))
+                    Text("Listen to the teacher").font(Theme.Fonts.title)
+                }
+                .foregroundStyle(.white)
+                .transition(.opacity)
+            }
+
+            if mission.lowBriefing { briefing }   // under the top bar and the teacher's bubble
+
             HStack {
                 Spacer()
                 HeightGauge(drop: ar.heightDrop, isLow: mission.isLow)
@@ -35,9 +48,10 @@ struct M3StayLow: View {
                 Spacer()
                 if ar.isSimulated { simulatorControls }
                 HStack {
-                    let line: VoiceLine = mission.isLow ? .m3GreatJob : .m3StayLow
+                    let line = mission.lowLine
+                    let isPraise = line == .m3GreatJob || line == .m3LowEnough || line == .m3AlmostThere
                     TeacherBubble(
-                        teacherImage: mission.isLow ? "teacher_good" : "teacher_try",
+                        teacherImage: isPraise ? "teacher_good" : "teacher_try",
                         text: line.text,
                         replay: { mission.say(line) }
                     )
@@ -49,14 +63,40 @@ struct M3StayLow: View {
             }
 
         }
+        .animation(.easeInOut(duration: 0.4), value: mission.voiceMode)
         .ignoresSafeArea()
+    }
+
+    // Shown before the walk starts: hold the iPad with one hand, so the other hand is free to crawl.
+    private var briefing: some View {
+        ZStack {
+            Color.black.opacity(0.55).ignoresSafeArea()
+            VStack(spacing: 24) {
+                HStack(spacing: 28) {
+                    Image(systemName: "ipad.landscape").font(.system(size: 90))
+                    Image(systemName: "hand.raised.fill").font(.system(size: 90))
+                }
+                .foregroundStyle(Theme.Colors.primary)
+                Text("Hold the iPad with ONE hand")
+                    .font(Theme.Fonts.title)
+                Text("Use your other hand to crawl!")
+                    .font(Theme.Fonts.bodyStrong)
+                PillButton(title: "Got it") { mission.startWalking() }
+                    .padding(.top, 8)
+            }
+            .foregroundStyle(Theme.Colors.textPrimary)
+            .padding(.horizontal, 60)
+            .padding(.vertical, 44)
+            .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Layout.bubbleRadius))
+            .padding(.bottom, 150)   // keeps clear of the teacher's bubble at the bottom
+        }
     }
 
     // Simulator only: there is no tablet to lower, so sliders stand in for it.
     private var simulatorControls: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text("Simulator: how low (m)").font(Theme.Fonts.caption)
-            Slider(value: $ar.simulatedDrop, in: 0...0.5)
+            Slider(value: $ar.simulatedDrop, in: 0...0.6)
             Text("Simulator: distance to door (m)").font(Theme.Fonts.caption)
             Slider(value: $ar.simulatedDoorDistance, in: 0...3)
         }
