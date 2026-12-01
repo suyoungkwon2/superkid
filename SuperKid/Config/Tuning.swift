@@ -51,6 +51,24 @@ enum Tuning {
     static let shoutListenDelay = 1.8
     /// If the child stays quiet this long, the teacher says "Louder!".
     static let shoutReminderSeconds = 8.0
+    // M3 stay low & go. "Drop" = how many meters lower the tablet is than when the child stood up straight.
+    /// The child counts as "low" once the tablet has dropped this much (about a crouch).
+    static let lowDrop = 0.32
+    /// On the height gauge, the child's picture reaches the bottom of the tube at this drop.
+    static let gaugeFullDrop = 0.45
+    /// Smoke is fully down (covers over half the screen) while the drop is below this; fully up at `lowDrop`.
+    static let smokeStandingDrop = 0.05
+    /// Where the smoke's lower edge sits, as a fraction of the screen height (0 = top, 1 = bottom).
+    static let smokeBottomStanding = 0.64   // standing: over half the screen
+    static let smokeBottomLow = 0.10        // crouching: pulled up almost out of view
+    /// The door is this far from the starting spot, turned by this angle (negative = left, positive = right).
+    /// Placeholder until the real door spot is set on site.
+    static let doorDistance = 3.0
+    static let doorBearingDegrees = -30.0
+    /// Height of the tablet above the floor when standing (used to put the door guide at floor level).
+    static let cameraHeightAboveFloor = 1.1
+    /// The teacher repeats "Stay low" at most this often while the child stands up.
+    static let uprightReminderSeconds = 6.0
     /// How long "Fire found!" / "Smoke found!" stays on screen before the next step.
     static let foundBannerSeconds = 1.6
 }

@@ -9,7 +9,8 @@ final class DemoMission: ObservableObject {
         case findSmoke   // M1a look up and keep the ceiling smoke in the circle until it fills
         case findFire    // M1b keep the fire in the circle until it fills
         case shout       // M2 shout "Fire!" at the fire you found
-        case low         // M3 (next milestone)
+        case low         // M3 stay low and walk to the door
+        case door        // M4 (next milestone)
     }
 
     @Published private(set) var step: Step = .safety
@@ -24,12 +25,18 @@ final class DemoMission: ObservableObject {
     @Published private(set) var shoutLevel = 0.0       // 0...1, how full the loudness bar is
     @Published private(set) var micMessage: String?    // shown instead of "Listening…" if something is wrong
 
+    // M3
+    @Published private(set) var isLow = false          // true while the tablet is held low enough
+
     let ar = DemoAR()
     let audio = MissionAudio()      // microphone loudness (reused from the PoC)
     private let voice = TeacherVoice()
     private var shoutHeld = 0.0
     private var shoutQuietTime = 0.0
     private var listenTask: Task<Void, Never>?
+    private var standingTime = 0.0
+    private var sinceLastLine = 99.0
+    private var arrivalHeld = 0.0
 
     static let safetyCheckCount = 4
     var allChecked: Bool { checked.count == Self.safetyCheckCount }
@@ -44,7 +51,7 @@ final class DemoMission: ObservableObject {
         // Developer shortcuts (used with the Simulator): `-startAtFindSmoke` skips the safety check,
         // `-startAtShout` jumps straight to the shout screen.
         let arguments = CommandLine.arguments
-        if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") {
+        if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") {
             checked = Set(0..<Self.safetyCheckCount)
             confirmSafety()
         }
@@ -52,6 +59,9 @@ final class DemoMission: ObservableObject {
             step = .shout
             targetFound = true
             beginShout()
+        }
+        if arguments.contains("-startAtLow") {
+            startLow()
         }
     }
 
@@ -85,6 +95,7 @@ final class DemoMission: ObservableObject {
         case .findSmoke: dwell(on: ar.smokeHit, dt)
         case .findFire:  dwell(on: ar.fireHit, dt)
         case .shout:     shoutTick(dt)
+        case .low:       lowTick(dt)
         default: break
         }
     }
@@ -156,10 +167,52 @@ final class DemoMission: ObservableObject {
 
         if shoutHeld >= Tuning.shoutDuration {
             audio.stopListening()
-            step = .low
+            startLow()
         } else if shoutQuietTime >= Tuning.shoutReminderSeconds {
             shoutQuietTime = 0
             say(.m2Louder)
+        }
+    }
+
+    // MARK: M3 · stay low and go to the door
+
+    private func startLow() {
+        isLow = false
+        standingTime = 0
+        sinceLastLine = 0
+        arrivalHeld = 0
+        step = .low
+        say(.m3StayLow)
+    }
+
+    private func lowTick(_ dt: Double) {
+        sinceLastLine += dt
+        // A little hysteresis (0.05 m) so the picture does not flicker right at the edge.
+        let drop = ar.heightDrop
+        let nowLow = isLow ? drop >= Tuning.lowDrop - 0.05 : drop >= Tuning.lowDrop
+
+        if nowLow != isLow {
+            isLow = nowLow
+            standingTime = 0
+            if nowLow && sinceLastLine >= 3 {
+                say(.m3GreatJob)          // "Great job! Stay low and keep going."
+                sinceLastLine = 0
+            }
+        } else if !nowLow {
+            standingTime += dt
+            // Standing up again: remind them, but not too often.
+            if standingTime >= 1.5 && sinceLastLine >= Tuning.uprightReminderSeconds {
+                say(.m3StayLow)
+                sinceLastLine = 0
+            }
+        }
+
+        // Reaching the door while low for a moment moves on.
+        let atDoor = ar.doorDistance <= Tuning.arrivalRadius && isLow
+        arrivalHeld = atDoor ? arrivalHeld + dt : 0
+        if arrivalHeld >= Tuning.lowArrivalDuration {
+            step = .door
+            say(.m4TapDoor)
         }
     }
 }

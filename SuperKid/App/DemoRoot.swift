@@ -13,8 +13,10 @@ struct DemoRoot: View {
         case .shout:
             M2Shout(mission: mission, ar: mission.ar)
         case .low:
-            // Placeholder until the M3 milestone.
-            Text("Next: M3 Stay low & go")
+            M3StayLow(mission: mission, ar: mission.ar)
+        case .door:
+            // Placeholder until the M4 milestone.
+            Text("Next: M4 Tap the door")
                 .font(Theme.Fonts.title)
                 .foregroundStyle(Theme.Colors.textPrimary)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
