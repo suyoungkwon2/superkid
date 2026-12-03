@@ -58,7 +58,6 @@ final class DemoAR: NSObject, ObservableObject {
     private var doorEntity: ModelEntity?
     private var doorClosedMaterial: UnlitMaterial?
     private var doorOpenMaterial: UnlitMaterial?
-    private var doorYaw: Float?                 // which way the door faces (set by the scan); nil = always faces the tablet
     private var wanted = (fire: false, smoke: false, door: false)
 
     override init() {
@@ -78,7 +77,6 @@ final class DemoAR: NSObject, ObservableObject {
         standingY = nil
         heightDrop = 0
         autoPlace = !Tuning.useHomeScan
-        doorYaw = nil
         buildObjects()
         if !isSimulated {
             let configuration = ARWorldTrackingConfiguration()
@@ -275,7 +273,7 @@ final class DemoAR: NSObject, ObservableObject {
         return try? TextureResource.generate(from: image, withName: nil, options: .init(semantic: .color))
     }
 
-    // Every frame: put the pictures on their spots. Fire and smoke always face the tablet; the door faces where it was scanned.
+    // Every frame: put the pictures on their spots. All three always face the tablet.
     private func syncObjects(cameraPosition: SIMD3<Float>) {
         func faceTablet(_ entity: Entity) {
             let d = cameraPosition - entity.position
@@ -287,7 +285,7 @@ final class DemoAR: NSObject, ObservableObject {
             // The doorway's middle is on `doorWorld`; the picture's middle is a bit higher (the EXIT sign is on top).
             let lift = (Float(ExitDoorArt.doorwayCenterY) - Float(ExitDoorArt.height) / 2) * 2.0 / Float(ExitDoorArt.doorwayHeight)
             doorEntity.position = doorWorld + SIMD3(0, lift, 0)
-            if let yaw = doorYaw { doorEntity.orientation = simd_quatf(angle: yaw, axis: [0, 1, 0]) } else { faceTablet(doorEntity) }
+            faceTablet(doorEntity)   // always faces the child: no wall perspective, so it never blends into the real door
         }
     }
 
@@ -330,7 +328,6 @@ final class DemoAR: NSObject, ObservableObject {
            (0.3...2.5).contains(hit.y - floor.y) {
             floorY = floor.y
         }
-        if simd_length(toChild) > 0 { doorYaw = atan2(toChild.x, toChild.z) }   // the door faces the child who scanned it
         // The middle of the doorway is 1 m above the floor.
         doorWorld = SIMD3(hit.x + toChild.x * Tuning.doorSetBack, floorY + 1.0, hit.z + toChild.z * Tuning.doorSetBack)
     }

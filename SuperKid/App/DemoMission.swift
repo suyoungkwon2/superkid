@@ -61,6 +61,8 @@ final class DemoMission: ObservableObject {
     @Published private(set) var lowLine: VoiceLine = .m3StayLow   // the line shown in the teacher's bubble
 
     let ar = DemoAR()
+    /// Goes up on every restart. Delayed actions (marble landing, next step after a banner) check it and do nothing if it changed.
+    private var generation = 0
     let audio = MissionAudio()      // microphone loudness (reused from the PoC)
     private let voice = TeacherVoice()
     private let sfx = HeightSound()
@@ -100,13 +102,10 @@ final class DemoMission: ObservableObject {
         if arguments.contains("-testReward") {
             Task { try? await Task.sleep(for: .seconds(1)); awardMarble() }
         }
+        if Tuning.useHomeScan { beginScan() }
         if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") || arguments.contains("-startAtSuccess") || arguments.contains("-startAtCall") {
             checked = Set(0..<Self.safetyCheckCount)
-            confirmSafety()
-            if step == .scan { finishScan() }   // the shortcuts skip the home scan too
-        }
-        if arguments.contains("-startAtScan") {
-            checked = Set(0..<Self.safetyCheckCount)
+            ar.finishScan()   // the shortcuts skip the home scan: fixed spots
             confirmSafety()
         }
         if arguments.contains("-startAtShout") {
@@ -141,8 +140,10 @@ final class DemoMission: ObservableObject {
     // A step was passed: start the flying-marble effect. The number goes up when the marble lands on the counter.
     private func awardMarble() {
         rewardTicket += 1
+        let g = generation
         Task {
             try? await Task.sleep(for: .seconds(Tuning.marbleFlightSeconds))
+            guard g == generation else { return }
             marbles += 1
             marbleBump += 1
         }
@@ -158,17 +159,19 @@ final class DemoMission: ObservableObject {
         guard allChecked else { return }
         targetProgress = 0
         targetFound = false
+        ar.start()   // does nothing if the AR camera is already running (the scan started it)
+        step = .findSmoke
+        say(.m1FindSmoke)
+    }
+
+    // The very first screen: scan the front door and the stove (once, when the app starts).
+    private func beginScan() {
         ar.start()
-        if Tuning.useHomeScan {
-            scanTarget = .door
-            scanState = .ready
-            scanProgress = 0
-            step = .scan
-            say(.scanDoor)
-        } else {
-            step = .findSmoke
-            say(.m1FindSmoke)
-        }
+        scanTarget = .door
+        scanState = .ready
+        scanProgress = 0
+        step = .scan
+        say(.scanDoor)
     }
 
     // Which virtual objects the AR camera shows in each step.
@@ -229,15 +232,13 @@ final class DemoMission: ObservableObject {
         say(scanLine)
     }
 
-    // DONE (after the stove), or the Home button: the scan is over and the game starts with the smoke search.
+    // DONE (after the stove), or the Home button: the scan is over and the safety check comes next.
     // Anything that was not scanned goes to the fixed spots in Tuning.swift.
     func finishScan() {
         ar.finishScan()
         scanState = .ready
-        targetProgress = 0
-        targetFound = false
-        step = .findSmoke
-        say(.m1FindSmoke)
+        checked = []
+        step = .safety
     }
 
     private func scanTick(_ dt: Double) {
@@ -350,8 +351,10 @@ final class DemoMission: ObservableObject {
         let wasSmoke = step == .findSmoke
         say(wasSmoke ? .m1SmokeFound : .m1FireFound)
         awardMarble()
+        let g = generation
         Task {
             try? await Task.sleep(for: .seconds(Tuning.foundBannerSeconds))
+            guard g == generation else { return }
             if wasSmoke {
                 targetProgress = 0
                 targetFound = false
@@ -532,8 +535,10 @@ final class DemoMission: ObservableObject {
         voiceMode = false   // the screen comes back for the success moment
         sfx.stop()
         awardMarble()
+        let g = generation
         Task {
             try? await Task.sleep(for: .seconds(Tuning.doorToSuccessDelay))
+            guard g == generation else { return }
             step = .success
             say(.m4Outside)
         }
@@ -632,8 +637,10 @@ final class DemoMission: ObservableObject {
         speechLevel = 0
         answersDone = index + 1
         awardMarble()
+        let g = generation
         Task {
             try? await Task.sleep(for: .seconds(Tuning.callNextDelay))
+            guard g == generation else { return }
             if index + 1 < Self.questions.count {
                 askQuestion(index + 1)
             } else {
@@ -643,12 +650,16 @@ final class DemoMission: ObservableObject {
         }
     }
 
-    // "Try it for real": start the whole mission again from the safety check.
+    // Back to the start of the GAME (the safety check). The home scan is NOT redone: the AR camera keeps running,
+    // so the saved door / fire / smoke spots stay valid. Used by the "Back to start" button after the call
+    // and by the hidden button (long-press the marble counter).
     func restart() {
+        generation += 1          // cancels delayed actions that are still waiting
         listenTask?.cancel()
         audio.stop()
-        ar.stop()
         voice.stop()
+        sfx.stop()
+        ar.setDoorOpen(false)
         checked = []
         marbles = 0
         targetProgress = 0

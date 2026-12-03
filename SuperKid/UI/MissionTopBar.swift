@@ -124,6 +124,9 @@ struct MarbleCounter: View {
                 CubicKeyframe(1.0, duration: 0.5)
             }
         }
+        .contentShape(Capsule())
+        // Hidden button for the presenter: press and hold the marble counter to go back to the start of the game.
+        .onLongPressGesture(minimumDuration: Tuning.resetHoldSeconds) { mission.restart() }
         .accessibilityLabel("\(mission.marbles) marbles")
     }
 }

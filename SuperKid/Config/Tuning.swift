@@ -131,6 +131,8 @@ enum Tuning {
     /// Shows a small line on the shout and call screens with the current microphone level and the goal (in dB).
     /// Handy for tuning on site. Set to false before the real presentation.
     static let showMicDebug = true
+    /// Hidden "back to start" button: press and hold the marble counter this long (seconds). Make it tiny (0.05) for a plain tap.
+    static let resetHoldSeconds = 0.8
     /// Developer button on the left edge that jumps to the next step. Set to false before the demo.
     static let showSkipButton = true
     // Home scan (before the game). The child points the tablet at the front door, then at the stove, and holds still.
@@ -147,8 +149,9 @@ enum Tuning {
     static let fireTowardChild: Float = 0.10
     /// The smoke hangs this far below the real ceiling (meters). If no ceiling is found, `smokeAboveCamera` is used.
     static let smokeBelowCeiling: Float = 0.35
-    /// The door picture is pulled this far off the wall toward the child, so it does not sink into the wall (meters).
-    static let doorSetBack: Float = 0.05
+    /// The door picture is pulled this far off the wall toward the child (meters), so it stands clearly in front of the
+    /// real door instead of sinking into the wall. It always faces the child.
+    static let doorSetBack: Float = 0.35
     /// How long "Fire found!" / "Smoke found!" stays on screen before the next step.
     static let foundBannerSeconds = 1.6
 }

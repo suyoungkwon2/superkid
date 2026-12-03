@@ -43,7 +43,7 @@ struct M5Call: View {
 
                     Spacer(minLength: 0)
                     if mission.callPhase == .done {
-                        HStack { Spacer(); PillButton(title: "Try it for real") { mission.restart() } }
+                        HStack { Spacer(); PillButton(title: "Back to start") { mission.restart() } }
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
