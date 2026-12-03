@@ -5,10 +5,11 @@ import SwiftUI
 
 struct FireSprite: View {
     let hit: ScreenHit
+    var scale: Double = 1   // flames come in different sizes (Tuning.fireHeights)
 
     var body: some View {
         let height = min(max(Tuning.fireSpriteHeightAt1m / Double(max(hit.distance, 0.5)),
-                             Tuning.fireSpriteMinHeight), Tuning.fireSpriteMaxHeight)
+                             Tuning.fireSpriteMinHeight), Tuning.fireSpriteMaxHeight) * scale
         let width = height * 160.195 / 179   // keep the Figma proportions
         Image("fire")
             .resizable()

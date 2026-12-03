@@ -12,6 +12,29 @@ struct M1FindFire: View {
 
     private var isSmoke: Bool { mission.step == .findSmoke }
 
+    // "Fires found 1 / 3" under the top bar.
+    private var fireCounter: some View {
+        let total = Tuning.fireHeights.count
+        return HStack(spacing: 10) {
+            ForEach(0..<total, id: \.self) { i in
+                Image(systemName: i < mission.foundFires.count ? "flame.fill" : "flame")
+                    .font(.system(size: 26, weight: .bold))
+                    .foregroundStyle(i < mission.foundFires.count ? Theme.Colors.danger : Theme.Colors.textSecondary)
+            }
+            Text("Fires found \(mission.foundFires.count) / \(total)")
+                .font(Theme.Fonts.label)
+                .foregroundStyle(Theme.Colors.textPrimary)
+        }
+        .padding(.horizontal, 20).frame(height: 48)
+        .background(Theme.Colors.surface, in: Capsule())
+    }
+
+    private var foundLabel: String {
+        if isSmoke { return "Smoke found!" }
+        let total = Tuning.fireHeights.count
+        return mission.foundFires.count >= total ? "All \(total) fires found!" : "Fire \(mission.foundFires.count) of \(total) found!"
+    }
+
     var body: some View {
         ZStack {
             DemoCamera(ar: ar).ignoresSafeArea()
@@ -31,20 +54,36 @@ struct M1FindFire: View {
                 if isSmoke {
                     if let hit = ar.smokeHit { SmokeSprite(hit: hit) }
                 } else {
-                    if let hit = ar.fireHit { FireSprite(hit: hit) }
+                    ForEach(ar.fireHits.indices, id: \.self) { i in
+                        if let hit = ar.fireHits[i] { FireSprite(hit: hit, scale: Double(Tuning.fireHeights[i] / Tuning.fireHeights[0])) }
+                    }
+                }
+            }
+
+            // A check mark on every flame that has been found (they keep burning, but are marked).
+            if !isSmoke {
+                ForEach(Array(mission.foundFires), id: \.self) { i in
+                    if let hit = ar.fireHits[i] {
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 44))
+                            .foregroundStyle(Theme.Colors.textOnAction, Theme.Colors.primary)
+                            .position(x: hit.point.x, y: hit.point.y - 70)
+                            .allowsHitTesting(false)
+                    }
                 }
             }
 
             TargetRing(
                 progress: mission.targetProgress,
-                foundLabel: mission.targetFound ? (isSmoke ? "Smoke found!" : "Fire found!") : nil,
+                foundLabel: mission.targetFound ? foundLabel : nil,
                 tint: isSmoke ? Theme.Colors.primary : Theme.Colors.danger
             )
-            .id(isSmoke)   // a fresh circle for each target, so no leftover "Fire found!" fades into the smoke step
+            .id(isSmoke ? -1 : mission.foundFires.count)   // a fresh circle for each target, so no leftover label carries over
 
             VStack(spacing: 0) {
                 MissionTopBar(currentStep: 0)   // fire and smoke are both step 1, "Fire signs"
                     .padding(.top, 32)   // sits under the iPad status bar, like the Figma frame
+                if !isSmoke { fireCounter.padding(.top, 12) }
                 Spacer()
                 HStack {
                     let line: VoiceLine = isSmoke ? .m1FindSmoke : .m1FindFire

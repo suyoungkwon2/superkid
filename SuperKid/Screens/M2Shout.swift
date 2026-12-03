@@ -13,9 +13,13 @@ struct M2Shout: View {
             if ar.isSimulated { Color(white: 0.35).ignoresSafeArea() } // no camera on the Simulator
 
             // The fire stays in the world; the solid "Fire found!" ring follows it on screen.
-            if ar.isSimulated, let hit = ar.fireHit { FireSprite(hit: hit) }   // on the iPad the fire is in the AR scene
+            if ar.isSimulated {   // on the iPad the flames are in the AR scene
+                ForEach(ar.fireHits.indices, id: \.self) { i in
+                    if let hit = ar.fireHits[i] { FireSprite(hit: hit, scale: Double(Tuning.fireHeights[i] / Tuning.fireHeights[0])) }
+                }
+            }
             TargetRing(progress: 1, foundLabel: "Fire found!")
-                .position(ar.fireHit?.point ?? ar.viewCenter)
+                .position(ar.fireHits[mission.lastFoundFire]?.point ?? ar.viewCenter)
 
             VStack(spacing: 0) {
                 MissionTopBar(currentStep: 1)

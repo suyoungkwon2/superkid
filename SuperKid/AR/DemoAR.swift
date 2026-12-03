@@ -18,7 +18,8 @@ final class DemoAR: NSObject, ObservableObject {
     let view = ARView(frame: .zero, cameraMode: .ar, automaticallyConfigureSession: false)
 
     @Published private(set) var isTracking = false
-    @Published private(set) var fireHit: ScreenHit?
+    /// Where each flame is on screen (nil = off screen). One entry per flame (Tuning.fireHeights).
+    @Published private(set) var fireHits: [ScreenHit?] = Array(repeating: nil, count: Tuning.fireHeights.count)
     @Published private(set) var smokeHit: ScreenHit?
     /// How far the tablet is below the child's standing height, in meters (smoothed). 0 = standing straight.
     @Published private(set) var heightDrop = 0.0
@@ -44,7 +45,7 @@ final class DemoAR: NSObject, ObservableObject {
 
     private var timer: Timer?
     private var lastTimestamp: TimeInterval?
-    private var fireWorld: SIMD3<Float>?
+    private var fireWorlds: [SIMD3<Float>] = []     // empty = not placed yet; otherwise one per flame
     private var smokeWorld: SIMD3<Float>?
     private var doorWorld: SIMD3<Float>?
     private var standingY: Float?
@@ -53,7 +54,7 @@ final class DemoAR: NSObject, ObservableObject {
 
     // The virtual objects live inside the AR scene (RealityKit), so the LiDAR mesh can hide them behind real furniture.
     private let objectsRoot = AnchorEntity(world: .zero)
-    private var fireEntity: ModelEntity?
+    private var fireEntities: [ModelEntity] = []
     private var smokeEntity: ModelEntity?
     private var doorEntity: ModelEntity?
     private var doorClosedMaterial: UnlitMaterial?
@@ -71,7 +72,7 @@ final class DemoAR: NSObject, ObservableObject {
 
     func start() {
         guard timer == nil else { return }
-        fireWorld = nil
+        fireWorlds = []
         smokeWorld = nil
         doorWorld = nil
         standingY = nil
@@ -106,7 +107,7 @@ final class DemoAR: NSObject, ObservableObject {
         lastTimestamp = nil
         if !isSimulated { view.session.pause() }
         isTracking = false
-        fireHit = nil
+        fireHits = Array(repeating: nil, count: Tuning.fireHeights.count)
         smokeHit = nil
     }
 
@@ -122,7 +123,12 @@ final class DemoAR: NSObject, ObservableObject {
                 simulatedSmokePoint = viewCenter
             }
             isTracking = true
-            fireHit = ScreenHit(point: simulatedFirePoint, distance: 2)
+            // The Simulator has no room: the three flames sit at fixed offsets from one draggable point.
+            let offsets = [CGSize.zero, CGSize(width: -560, height: -250), CGSize(width: -300, height: -420)]
+            fireHits = Tuning.fireHeights.indices.map { i in
+                ScreenHit(point: CGPoint(x: simulatedFirePoint.x + offsets[i % offsets.count].width,
+                                         y: simulatedFirePoint.y + offsets[i % offsets.count].height), distance: 2)
+            }
             smokeHit = ScreenHit(point: simulatedSmokePoint, distance: 2)
             heightDrop = smoothed(heightDrop, toward: simulatedDrop, dt)
             doorHit = ScreenHit(point: CGPoint(x: 260, y: 470), distance: Float(simulatedDoorDistance))
@@ -134,7 +140,7 @@ final class DemoAR: NSObject, ObservableObject {
 
         guard let frame = view.session.currentFrame, case .normal = frame.camera.trackingState else {
             if isTracking { isTracking = false }
-            fireHit = nil
+            fireHits = Array(repeating: nil, count: Tuning.fireHeights.count)
             smokeHit = nil
             doorHit = nil
             // Keep the game ticking even when the camera is not tracking (for example on the 911 call
@@ -162,7 +168,9 @@ final class DemoAR: NSObject, ObservableObject {
             doorHit = screenHit(of: doorWorld, cameraPosition: cameraPosition, camera: camera)
         }
 
-        fireHit = screenHit(of: fireWorld, cameraPosition: cameraPosition, camera: camera)
+        fireHits = Tuning.fireHeights.indices.map { i in
+            i < fireWorlds.count ? screenHit(of: fireWorlds[i], cameraPosition: cameraPosition, camera: camera) : nil
+        }
         smokeHit = screenHit(of: smokeWorld, cameraPosition: cameraPosition, camera: camera)
         syncObjects(cameraPosition: cameraPosition)
         onFrame?(dt)
@@ -171,9 +179,9 @@ final class DemoAR: NSObject, ObservableObject {
     // Puts the fire, smoke and door on the fixed spots (Tuning.swift), but only the ones the scan did not place.
     private func placeMissingSpots(_ camera: simd_float4x4) {
         let position = SIMD3<Float>(camera.columns.3.x, camera.columns.3.y, camera.columns.3.z)
-        if fireWorld == nil {
+        if fireWorlds.isEmpty {
             let fire = firePosition(startingAt: camera)
-            fireWorld = fire
+            fireWorlds = spreadFires(main: fire, viewer: position)
             // The smoke floats straight above the fire, up near the ceiling.
             smokeWorld = SIMD3(fire.x, position.y + Float(Tuning.smokeAboveCamera), fire.z)
         }
@@ -185,7 +193,7 @@ final class DemoAR: NSObject, ObservableObject {
     /// Which objects are shown right now. Called by the mission when the step changes.
     func showObjects(fire: Bool, smoke: Bool, door: Bool) {
         wanted = (fire, smoke, door)
-        fireEntity?.isEnabled = fire
+        fireEntities.forEach { $0.isEnabled = fire }
         smokeEntity?.isEnabled = smoke
         doorEntity?.isEnabled = door
     }
@@ -213,17 +221,18 @@ final class DemoAR: NSObject, ObservableObject {
 
     // Makes the three flat pictures once. They are plain RealityKit planes with the Figma art as texture.
     private func buildObjects() {
-        guard !isSimulated, fireEntity == nil else { return }
+        guard !isSimulated, fireEntities.isEmpty else { return }
         view.scene.addAnchor(objectsRoot)
         // With LiDAR, real surfaces (sofa, table, wall) hide the virtual objects behind them.
         if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
             view.environment.sceneUnderstanding.options.insert(.occlusion)
         }
 
-        // Real-world size: the flame is 0.45 m tall, the smoke cloud 1.8 m wide, the door 2 m tall (doorway).
+        // Real-world size: flames are 0.16 to 0.26 m tall (Tuning.fireHeights), the smoke cloud 1.8 m wide, the door 2 m tall (doorway).
         if let texture = try? TextureResource.load(named: "fire") {
-            let height: Float = 0.45
-            fireEntity = plane(width: height * 160.195 / 179, height: height, texture: texture, name: "Fire")
+            fireEntities = Tuning.fireHeights.enumerated().map { index, height in
+                plane(width: height * 160.195 / 179, height: height, texture: texture, name: "Fire \(index + 1)")
+            }
         }
         let smokeWidth: CGFloat = 704
         let smokeHeight = smokeWidth * 509.546 / 1408
@@ -246,9 +255,7 @@ final class DemoAR: NSObject, ObservableObject {
             doorOpenMaterial = textured(open)
             doorEntity = door
         }
-        for entity in [fireEntity, smokeEntity, doorEntity] {
-            if let entity { objectsRoot.addChild(entity) }
-        }
+        for entity in fireEntities + [smokeEntity, doorEntity].compactMap({ $0 }) { objectsRoot.addChild(entity) }
         showObjects(fire: wanted.fire, smoke: wanted.smoke, door: wanted.door)
     }
 
@@ -279,7 +286,7 @@ final class DemoAR: NSObject, ObservableObject {
             let d = cameraPosition - entity.position
             if abs(d.x) + abs(d.z) > 0.01 { entity.orientation = simd_quatf(angle: atan2(d.x, d.z), axis: [0, 1, 0]) }
         }
-        if let fireWorld, let fireEntity { fireEntity.position = fireWorld; faceTablet(fireEntity) }
+        for (entity, world) in zip(fireEntities, fireWorlds) { entity.position = world; faceTablet(entity) }
         if let smokeWorld, let smokeEntity { smokeEntity.position = smokeWorld; faceTablet(smokeEntity) }
         if let doorWorld, let doorEntity {
             // The doorway's middle is on `doorWorld`; the picture's middle is a bit higher (the EXIT sign is on top).
@@ -332,13 +339,40 @@ final class DemoAR: NSObject, ObservableObject {
         doorWorld = SIMD3(hit.x + toChild.x * Tuning.doorSetBack, floorY + 1.0, hit.z + toChild.z * Tuning.doorSetBack)
     }
 
+    // The other flames: from where the child stands, a ray goes out to the left / right and down a bit,
+    // and the flame sits on the first real surface it hits (a counter, a cabinet, the floor). So they end up in the corners
+    // of the kitchen around the stove. If a ray hits nothing, the flame hangs in the air at the stove's distance.
+    private func spreadFires(main: SIMD3<Float>, viewer: SIMD3<Float>?) -> [SIMD3<Float>] {
+        var flames = [main]
+        let extra = Tuning.fireHeights.count - 1
+        guard let viewer else {
+            return flames + (0..<extra).map { main + SIMD3(Float($0 % 2 == 0 ? 1 : -1) * 0.8, 0, 0) }
+        }
+        let flat = SIMD3<Float>(main.x - viewer.x, 0, main.z - viewer.z)
+        let forward = simd_length(flat) > 0.01 ? simd_normalize(flat) : SIMD3<Float>(0, 0, -1)
+        let toChild = -forward
+        for i in 0..<extra {
+            let turn = Tuning.fireSpread[i % Tuning.fireSpread.count]
+            let yaw = Float(turn.yaw * .pi / 180), pitch = Float(turn.pitch * .pi / 180)
+            let sideways = SIMD3(forward.x * cos(yaw) - forward.z * sin(yaw), 0, forward.x * sin(yaw) + forward.z * cos(yaw))
+            let direction = simd_normalize(SIMD3(sideways.x * cos(pitch), sin(pitch), sideways.z * cos(pitch)))
+            if let hit = rayHit(from: viewer, direction: direction, alignment: .any),
+               (0.8...6.0).contains(simd_distance(hit, viewer)) {
+                flames.append(hit + SIMD3(0, Tuning.fireAboveSurface, 0) + toChild * Tuning.fireTowardChild)
+            } else {
+                flames.append(viewer + direction * max(simd_distance(main, viewer), 1.5))
+            }
+        }
+        return flames
+    }
+
     /// The child pointed at the stove. The flame goes there, and the smoke goes up to the real ceiling above it.
     func setFire(at hit: SIMD3<Float>) {
         let toChild = flatDirection(from: hit, toward: cameraPosition)
         let flame = SIMD3(hit.x + toChild.x * Tuning.fireTowardChild,
                           hit.y + Tuning.fireAboveSurface,
                           hit.z + toChild.z * Tuning.fireTowardChild)
-        fireWorld = flame
+        fireWorlds = spreadFires(main: flame, viewer: cameraPosition)
         var smokeY = (cameraPosition?.y ?? flame.y) + Float(Tuning.smokeAboveCamera)
         if let ceiling = rayHit(from: flame + SIMD3(0, 0.3, 0), direction: [0, 1, 0], alignment: .horizontal),
            (0.8...3.5).contains(ceiling.y - flame.y) {

@@ -14,10 +14,11 @@ If a file is missing, the app falls back to the iPad's built-in voice (AVSpeechS
 | `scan_kitchen` | Home scan, stove | Now point at the stove. Stay back! (my wording, confirm) |
 | `scan_kitchen_hold` | Home scan, scanning the kitchen | Hold still… scanning the kitchen. (my wording, confirm) |
 | `scan_done` | Home scan, finished | All done! Let's practice in your home. (Figma A6 says "build your home"; confirm) |
-| `m1_find_fire` | M1 Fire signs | Move the iPad. Put the fire in the circle! |
+| `m1_find_fire` | M1 Fire signs | Move the iPad. Find all 3 fires! Put each one in the circle. (Figma has one fire; changed, confirm) |
 | `m1_find_smoke` | M1 Fire signs (ceiling) | TODO: line for "look up at the smoke" (not in Figma yet) |
 | `m1_smoke_found` | M1 smoke found | TODO: confirm. Screen shows the label "Smoke found!" |
-| `m1_fire_found` | M1 → M2 | TODO: confirm. Screen shows the label "Fire found!" |
+| `m1_fire_found` | M1 → M2 (all 3 fires found) | You found all the fires! (my wording, confirm) |
+| `m1_fire_more` | M1, one of the 3 fires found | Found one! Keep looking for more fire. (my wording, confirm) |
 | `m2_shout` | M2 Shout | Shout "Fire!" (shown as the card title) |
 | `m2_louder` | M2 Shout (child is quiet) | Louder! Like someone is in the next room. |
 | `m3_stay_low` | M3 Stay low & go | Stay low. Follow the path to the door. |

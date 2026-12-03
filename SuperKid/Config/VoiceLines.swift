@@ -14,6 +14,7 @@ enum VoiceLine: String {
     case m1FindFire     = "m1_find_fire"
     case m1FindSmoke    = "m1_find_smoke"
     case m1FireFound    = "m1_fire_found"
+    case m1FireMore     = "m1_fire_more"
     case m1SmokeFound   = "m1_smoke_found"
     case m2Shout        = "m2_shout"
     case m2Louder       = "m2_louder"
@@ -42,9 +43,10 @@ enum VoiceLine: String {
         case .scanKitchen: return "Now point at the stove. Stay back!"
         case .scanKitchenHold: return "Hold still… scanning the kitchen."
         case .scanDone:    return "All done! Let’s practice in your home."
-        case .m1FindFire:  return "Move the iPad. Put the fire in the circle!"
+        case .m1FindFire:  return "Move the iPad. Find all 3 fires! Put each one in the circle."   // Figma says one fire; changed for 3 flames, confirm
         case .m1FindSmoke: return "Look up! Find the smoke on the ceiling."   // TODO: confirm wording with the designer
-        case .m1FireFound: return "Fire found!"                                // TODO: confirm wording with the designer
+        case .m1FireFound: return "You found all the fires!"                   // TODO: confirm wording with the designer
+        case .m1FireMore:  return "Found one! Keep looking for more fire."     // TODO: confirm wording with the designer
         case .m1SmokeFound: return "Smoke found!"                              // TODO: confirm wording with the designer
         case .m2Shout:     return "Shout “Fire!”"
         case .m2Louder:    return "Louder! Like someone is in the next room."   // from the PoC; confirm with the designer

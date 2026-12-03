@@ -11,8 +11,11 @@ struct SmokeBand: View {
     var body: some View {
         GeometryReader { geo in
             let width = geo.size.width * 1408.0 / 1194.0              // the Figma art is a bit wider than the screen
-            let height = width * 509.546 / 1408.0
+            let artHeight = width * 509.546 / 1408.0
             let bottom = geo.size.height * (Tuning.smokeBottomLow + (Tuning.smokeBottomStanding - Tuning.smokeBottomLow) * cover)
+            // The smoke is pinned to the top of the screen: when it hangs low, the picture is stretched taller
+            // (never shorter than the bottom edge plus a margin for the drift), so no gap opens above it.
+            let height = max(artHeight, bottom + 60)
             TimelineView(.animation) { timeline in
                 let t = timeline.date.timeIntervalSinceReferenceDate
                 Image("smoke")

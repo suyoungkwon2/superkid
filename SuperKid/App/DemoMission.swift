@@ -31,6 +31,9 @@ final class DemoMission: ObservableObject {
     // M1
     @Published private(set) var targetProgress = 0.0   // 0...1, how full the circle is
     @Published private(set) var targetFound = false    // true while the "found!" ring is showing
+    @Published private(set) var foundFires: Set<Int> = []   // which of the flames (Tuning.fireHeights) the child has found
+    @Published private(set) var lastFoundFire = 0
+    private var dwellIndex: Int?                        // the flame the circle is filling for
     @Published private(set) var marbles = 0
     @Published private(set) var rewardTicket = 0       // goes up every time a marble is earned (starts the flying-marble effect)
     @Published private(set) var marbleBump = 0         // goes up when the marble reaches the counter (the counter bounces)
@@ -110,6 +113,7 @@ final class DemoMission: ObservableObject {
         }
         if arguments.contains("-startAtShout") {
             step = .shout
+            foundFires = Set(Tuning.fireHeights.indices)
             targetFound = true
             beginShout()
         }
@@ -159,6 +163,8 @@ final class DemoMission: ObservableObject {
         guard allChecked else { return }
         targetProgress = 0
         targetFound = false
+        foundFires = []
+        dwellIndex = nil
         ar.start()   // does nothing if the AR camera is already running (the scan started it)
         step = .findSmoke
         say(.m1FindSmoke)
@@ -292,10 +298,13 @@ final class DemoMission: ObservableObject {
             finishScan()
         case .findSmoke:
             targetProgress = 0
+            foundFires = []
+            dwellIndex = nil
             step = .findFire
             say(.m1FindFire)
         case .findFire:
             targetProgress = 0
+            foundFires = Set(Tuning.fireHeights.indices)
             targetFound = true     // the fire stays "found" while the child shouts, like the real flow
             step = .shout
             beginShout()
@@ -322,7 +331,7 @@ final class DemoMission: ObservableObject {
     private func tick(_ dt: Double) {
         switch step {
         case .findSmoke: dwell(on: ar.smokeHit, dt)
-        case .findFire:  dwell(on: ar.fireHit, dt)
+        case .findFire:  fireDwell(dt)
         case .scan:      scanTick(dt)
         case .shout:     shoutTick(dt)
         case .low:       lowTick(dt)
@@ -345,25 +354,62 @@ final class DemoMission: ObservableObject {
         if targetProgress >= 1 { targetWasFound() }
     }
 
-    // Shows the "found!" ring for a moment, then moves on: smoke -> fire -> shout.
+    // Smoke found: show the "found!" ring for a moment, then the fire search starts.
     private func targetWasFound() {
         targetFound = true
-        let wasSmoke = step == .findSmoke
-        say(wasSmoke ? .m1SmokeFound : .m1FireFound)
+        say(.m1SmokeFound)
         awardMarble()
         let g = generation
         Task {
             try? await Task.sleep(for: .seconds(Tuning.foundBannerSeconds))
             guard g == generation else { return }
-            if wasSmoke {
-                targetProgress = 0
-                targetFound = false
-                step = .findFire
-                say(.m1FindFire)
-            } else {
-                // The fire stays "found" (solid ring around it) while the child shouts at it.
+            targetProgress = 0
+            targetFound = false
+            foundFires = []
+            dwellIndex = nil
+            step = .findFire
+            say(.m1FindFire)
+        }
+    }
+
+    // Fire search: there are several flames. The circle fills for the flame closest to the middle that has not been found yet.
+    private func fireDwell(_ dt: Double) {
+        guard !targetFound else { return }
+        var best: (index: Int, distance: CGFloat)?
+        for (index, hit) in ar.fireHits.enumerated() where !foundFires.contains(index) {
+            guard let hit else { continue }
+            let distance = hypot(hit.point.x - ar.viewCenter.x, hit.point.y - ar.viewCenter.y)
+            if distance <= Tuning.ringRadius && distance < (best?.distance ?? .infinity) { best = (index, distance) }
+        }
+        if let best, best.index != dwellIndex {   // a different flame: start the circle again
+            dwellIndex = best.index
+            targetProgress = 0
+        }
+        let change = best != nil ? dt / Tuning.dwellSeconds : -dt / Tuning.dwellSeconds * Tuning.dwellDrainSpeed
+        targetProgress = min(max(targetProgress + change, 0), 1)
+        if targetProgress >= 1, let index = dwellIndex { fireWasFound(index) }
+    }
+
+    // One flame found. Not the last one: keep looking. The last one: marble, then the shout step.
+    private func fireWasFound(_ index: Int) {
+        foundFires.insert(index)
+        lastFoundFire = index
+        targetFound = true
+        let allFound = foundFires.count >= Tuning.fireHeights.count
+        say(allFound ? .m1FireFound : .m1FireMore)
+        if allFound { awardMarble() }
+        let g = generation
+        Task {
+            try? await Task.sleep(for: .seconds(Tuning.foundBannerSeconds))
+            guard g == generation else { return }
+            if allFound {
+                // The flames stay "found" (marked) while the child shouts at them.
                 step = .shout
                 beginShout()
+            } else {
+                targetProgress = 0
+                targetFound = false
+                dwellIndex = nil
             }
         }
     }
@@ -664,6 +710,8 @@ final class DemoMission: ObservableObject {
         marbles = 0
         targetProgress = 0
         targetFound = false
+        foundFires = []
+        dwellIndex = nil
         doorOpened = false
         isLow = false
         voiceMode = false

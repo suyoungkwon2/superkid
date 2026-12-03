@@ -32,9 +32,16 @@ enum Tuning {
     static let fireBearingDegrees = 60.0   // 0 = straight ahead, positive = to the right, negative = to the left
     static let fireBelowCamera = 0.15      // meters below the tablet, measured to the middle of the flame
     /// On screen the flame is this many points tall when it is 1 meter away (it shrinks with distance).
-    static let fireSpriteHeightAt1m = 360.0
-    static let fireSpriteMinHeight = 90.0
-    static let fireSpriteMaxHeight = 320.0
+    static let fireSpriteHeightAt1m = 200.0
+    static let fireSpriteMinHeight = 50.0
+    static let fireSpriteMaxHeight = 180.0
+    /// The child must find this many flames, so there is one height per flame (meters). The first flame is on the stove
+    /// the child scanned; the others are spread around the kitchen. Different sizes on purpose: small ones are harder to spot.
+    static let fireHeights: [Float] = [0.26, 0.16, 0.21]
+    /// Where the other flames go, as turns from the stove direction seen from where the child scanned:
+    /// `yaw` degrees to the right (negative = left), `pitch` degrees up (negative = down, so it lands on counters or the floor).
+    /// A ray is shot that way and the flame sits on the first real surface it hits. Needs one entry per flame after the first.
+    static let fireSpread: [(yaw: Double, pitch: Double)] = [(-42, -14), (38, -32)]
     /// The smoke cloud floats above the fire, this many meters above the tablet's starting height.
     /// (Tablet at chest height ~1.1 m, ceiling ~2.4 m, so about 1.2 m. Raise it if the ceiling is higher.)
     static let smokeAboveCamera = 1.2
