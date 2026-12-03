@@ -129,6 +129,8 @@ enum Tuning {
     /// Shows a small line on the shout and call screens with the current microphone level and the goal (in dB).
     /// Handy for tuning on site. Set to false before the real presentation.
     static let showMicDebug = true
+    /// Developer button on the left edge that jumps to the next step. Set to false before the demo.
+    static let showSkipButton = true
     /// How long "Fire found!" / "Smoke found!" stays on screen before the next step.
     static let foundBannerSeconds = 1.6
 }

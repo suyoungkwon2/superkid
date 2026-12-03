@@ -147,6 +147,39 @@ final class DemoMission: ObservableObject {
         say(.m1FindSmoke)
     }
 
+    // DEVELOPER ONLY: jumps to the next step so testing does not need every step. Used by the Skip button
+    // (Tuning.showSkipButton). It stops the sounds of the current step first.
+    func devSkip() {
+        guard !targetFound, !doorOpened else { return }   // wait for a "found" banner or door effect to finish
+        listenTask?.cancel()
+        audio.stopListening()
+        sfx.stop()
+        voiceMode = false
+        switch step {
+        case .safety:
+            checked = Set(0..<Self.safetyCheckCount)
+            confirmSafety()
+        case .findSmoke:
+            targetProgress = 0
+            step = .findFire
+            say(.m1FindFire)
+        case .findFire:
+            targetProgress = 0
+            targetFound = true     // the fire stays "found" while the child shouts, like the real flow
+            step = .shout
+            beginShout()
+        case .shout:
+            startLow()
+        case .low:
+            step = .success
+            say(.m4Outside)
+        case .success:
+            startCall()
+        case .call:
+            break
+        }
+    }
+
     // There is no Home screen yet, so Back just clears the ticks and stops the voice.
     func goBack() {
         voice.stop()

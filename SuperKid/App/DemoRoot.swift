@@ -8,8 +8,26 @@ struct DemoRoot: View {
         ZStack {
             screen
             MarbleRewardOverlay(mission: mission)   // the marble effect, above every screen
+            if Tuning.showSkipButton && mission.step != .call { skipButton }
         }
         .environmentObject(mission)
+    }
+
+    // DEVELOPER ONLY: small button on the left edge, jumps to the next step.
+    private var skipButton: some View {
+        HStack {
+            Button { mission.devSkip() } label: {
+                VStack(spacing: 2) {
+                    Image(systemName: "forward.end.fill")
+                    Text("SKIP").font(.system(size: 11, weight: .bold))
+                }
+                .foregroundStyle(.white)
+                .frame(width: 52, height: 52)
+                .background(Color.red.opacity(0.75), in: RoundedRectangle(cornerRadius: 12))
+            }
+            .padding(.leading, 8)
+            Spacer()
+        }
     }
 
     @ViewBuilder private var screen: some View {
