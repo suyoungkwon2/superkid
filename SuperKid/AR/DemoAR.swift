@@ -51,6 +51,16 @@ final class DemoAR: NSObject, ObservableObject {
     private var autoPlace = true        // false during the home scan: the child places the spots, not the fixed numbers
     private var lastCamera: simd_float4x4?
 
+    // The virtual objects live inside the AR scene (RealityKit), so the LiDAR mesh can hide them behind real furniture.
+    private let objectsRoot = AnchorEntity(world: .zero)
+    private var fireEntity: ModelEntity?
+    private var smokeEntity: ModelEntity?
+    private var doorEntity: ModelEntity?
+    private var doorClosedMaterial: UnlitMaterial?
+    private var doorOpenMaterial: UnlitMaterial?
+    private var doorYaw: Float?                 // which way the door faces (set by the scan); nil = always faces the tablet
+    private var wanted = (fire: false, smoke: false, door: false)
+
     override init() {
         super.init()
         view.renderOptions.insert(.disableMotionBlur)
@@ -68,6 +78,8 @@ final class DemoAR: NSObject, ObservableObject {
         standingY = nil
         heightDrop = 0
         autoPlace = !Tuning.useHomeScan
+        doorYaw = nil
+        buildObjects()
         if !isSimulated {
             let configuration = ARWorldTrackingConfiguration()
             configuration.planeDetection = [.horizontal]
@@ -154,6 +166,7 @@ final class DemoAR: NSObject, ObservableObject {
 
         fireHit = screenHit(of: fireWorld, cameraPosition: cameraPosition, camera: camera)
         smokeHit = screenHit(of: smokeWorld, cameraPosition: cameraPosition, camera: camera)
+        syncObjects(cameraPosition: cameraPosition)
         onFrame?(dt)
     }
 
@@ -167,6 +180,115 @@ final class DemoAR: NSObject, ObservableObject {
             smokeWorld = SIMD3(fire.x, position.y + Float(Tuning.smokeAboveCamera), fire.z)
         }
         if doorWorld == nil { doorWorld = doorPosition(startingAt: camera) }
+    }
+
+    // MARK: Virtual objects (fire, smoke, door)
+
+    /// Which objects are shown right now. Called by the mission when the step changes.
+    func showObjects(fire: Bool, smoke: Bool, door: Bool) {
+        wanted = (fire, smoke, door)
+        fireEntity?.isEnabled = fire
+        smokeEntity?.isEnabled = smoke
+        doorEntity?.isEnabled = door
+    }
+
+    /// The door swings open: it narrows like a leaf turning away, then the open-door picture (warm light, EXIT sign) appears.
+    func setDoorOpen(_ open: Bool) {
+        guard let door = doorEntity else { return }
+        if !open {
+            door.model?.materials = [doorClosedMaterial ?? UnlitMaterial()]
+            door.scale = [1, 1, 1]
+            return
+        }
+        var narrow = door.transform
+        narrow.scale.x = 0.12
+        door.move(to: narrow, relativeTo: door.parent, duration: Tuning.doorOpenSeconds * 0.5)
+        Task { [weak self] in
+            try? await Task.sleep(for: .seconds(Tuning.doorOpenSeconds * 0.5))
+            guard let door = self?.doorEntity else { return }
+            if let open = self?.doorOpenMaterial { door.model?.materials = [open] }
+            var wide = door.transform
+            wide.scale.x = 1
+            door.move(to: wide, relativeTo: door.parent, duration: Tuning.doorOpenSeconds * 0.4)
+        }
+    }
+
+    // Makes the three flat pictures once. They are plain RealityKit planes with the Figma art as texture.
+    private func buildObjects() {
+        guard !isSimulated, fireEntity == nil else { return }
+        view.scene.addAnchor(objectsRoot)
+        // With LiDAR, real surfaces (sofa, table, wall) hide the virtual objects behind them.
+        if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
+            view.environment.sceneUnderstanding.options.insert(.occlusion)
+        }
+
+        // Real-world size: the flame is 0.45 m tall, the smoke cloud 1.8 m wide, the door 2 m tall (doorway).
+        if let texture = try? TextureResource.load(named: "fire") {
+            let height: Float = 0.45
+            fireEntity = plane(width: height * 160.195 / 179, height: height, texture: texture, name: "Fire")
+        }
+        let smokeWidth: CGFloat = 704
+        let smokeHeight = smokeWidth * 509.546 / 1408
+        let smokeArt = Image("smoke").resizable().scaledToFit()
+            .frame(width: smokeWidth, height: smokeHeight)
+            // Soft edges so it reads as a cloud, not a cut-out rectangle (same look as the 2D smoke sprite).
+            .mask(EllipticalGradient(colors: [.black, .black, .clear], center: .center, startRadiusFraction: 0.35, endRadiusFraction: 0.5))
+            .opacity(0.9)
+        if let texture = renderedTexture(smokeArt, size: CGSize(width: smokeWidth, height: smokeHeight)) {
+            smokeEntity = plane(width: 1.8, height: 1.8 * Float(smokeHeight / smokeWidth), texture: texture, name: "Smoke")
+        }
+        // The door art is 373 x 795.7 design points; the 606.3-point doorway stands for 2 m.
+        let metersPerPoint = 2.0 / Float(ExitDoorArt.doorwayHeight)
+        let doorSize = CGSize(width: ExitDoorArt.width, height: ExitDoorArt.height)
+        if let closed = renderedTexture(ExitDoorView(isOpen: false), size: doorSize),
+           let open = renderedTexture(ExitDoorView(isOpen: true), size: doorSize) {
+            let door = plane(width: Float(ExitDoorArt.width) * metersPerPoint, height: Float(ExitDoorArt.height) * metersPerPoint,
+                             texture: closed, name: "Door")
+            doorClosedMaterial = door.model?.materials.first as? UnlitMaterial
+            doorOpenMaterial = textured(open)
+            doorEntity = door
+        }
+        for entity in [fireEntity, smokeEntity, doorEntity] {
+            if let entity { objectsRoot.addChild(entity) }
+        }
+        showObjects(fire: wanted.fire, smoke: wanted.smoke, door: wanted.door)
+    }
+
+    private func textured(_ texture: TextureResource) -> UnlitMaterial {
+        var material = UnlitMaterial()
+        material.color = .init(tint: .white, texture: .init(texture))
+        material.blending = .transparent(opacity: .init(floatLiteral: 1))   // the picture's see-through parts stay see-through
+        return material
+    }
+
+    private func plane(width: Float, height: Float, texture: TextureResource, name: String) -> ModelEntity {
+        let entity = ModelEntity(mesh: .generatePlane(width: width, height: height), materials: [textured(texture)])
+        entity.name = name
+        entity.isEnabled = false
+        return entity
+    }
+
+    private func renderedTexture<V: View>(_ content: V, size: CGSize) -> TextureResource? {
+        let renderer = ImageRenderer(content: content.frame(width: size.width, height: size.height))
+        renderer.scale = 2
+        guard let image = renderer.cgImage else { return nil }
+        return try? TextureResource.generate(from: image, withName: nil, options: .init(semantic: .color))
+    }
+
+    // Every frame: put the pictures on their spots. Fire and smoke always face the tablet; the door faces where it was scanned.
+    private func syncObjects(cameraPosition: SIMD3<Float>) {
+        func faceTablet(_ entity: Entity) {
+            let d = cameraPosition - entity.position
+            if abs(d.x) + abs(d.z) > 0.01 { entity.orientation = simd_quatf(angle: atan2(d.x, d.z), axis: [0, 1, 0]) }
+        }
+        if let fireWorld, let fireEntity { fireEntity.position = fireWorld; faceTablet(fireEntity) }
+        if let smokeWorld, let smokeEntity { smokeEntity.position = smokeWorld; faceTablet(smokeEntity) }
+        if let doorWorld, let doorEntity {
+            // The doorway's middle is on `doorWorld`; the picture's middle is a bit higher (the EXIT sign is on top).
+            let lift = (Float(ExitDoorArt.doorwayCenterY) - Float(ExitDoorArt.height) / 2) * 2.0 / Float(ExitDoorArt.doorwayHeight)
+            doorEntity.position = doorWorld + SIMD3(0, lift, 0)
+            if let yaw = doorYaw { doorEntity.orientation = simd_quatf(angle: yaw, axis: [0, 1, 0]) } else { faceTablet(doorEntity) }
+        }
     }
 
     // MARK: Home scan
@@ -208,6 +330,7 @@ final class DemoAR: NSObject, ObservableObject {
            (0.3...2.5).contains(hit.y - floor.y) {
             floorY = floor.y
         }
+        if simd_length(toChild) > 0 { doorYaw = atan2(toChild.x, toChild.z) }   // the door faces the child who scanned it
         // The middle of the doorway is 1 m above the floor.
         doorWorld = SIMD3(hit.x + toChild.x * Tuning.doorSetBack, floorY + 1.0, hit.z + toChild.z * Tuning.doorSetBack)
     }

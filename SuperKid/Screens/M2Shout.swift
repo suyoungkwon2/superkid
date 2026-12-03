@@ -13,7 +13,7 @@ struct M2Shout: View {
             if ar.isSimulated { Color(white: 0.35).ignoresSafeArea() } // no camera on the Simulator
 
             // The fire stays in the world; the solid "Fire found!" ring follows it on screen.
-            if let hit = ar.fireHit { FireSprite(hit: hit) }
+            if ar.isSimulated, let hit = ar.fireHit { FireSprite(hit: hit) }   // on the iPad the fire is in the AR scene
             TargetRing(progress: 1, foundLabel: "Fire found!")
                 .position(ar.fireHit?.point ?? ar.viewCenter)
 

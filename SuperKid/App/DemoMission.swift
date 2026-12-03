@@ -16,7 +16,7 @@ final class DemoMission: ObservableObject {
         case call        // M5 practice call to 911
     }
 
-    @Published private(set) var step: Step = .safety
+    @Published private(set) var step: Step = .safety { didSet { showARObjects() } }
     @Published private(set) var checked: Set<Int> = []
 
     // Home scan
@@ -168,6 +168,16 @@ final class DemoMission: ObservableObject {
         } else {
             step = .findSmoke
             say(.m1FindSmoke)
+        }
+    }
+
+    // Which virtual objects the AR camera shows in each step.
+    private func showARObjects() {
+        switch step {
+        case .findSmoke: ar.showObjects(fire: false, smoke: true, door: false)
+        case .findFire, .shout: ar.showObjects(fire: true, smoke: true, door: false)
+        case .low: ar.showObjects(fire: false, smoke: false, door: true)
+        default: ar.showObjects(fire: false, smoke: false, door: false)
         }
     }
 
@@ -410,6 +420,7 @@ final class DemoMission: ObservableObject {
         voiceMode = false
         lowBriefing = true
         warnIn = 1.5
+        ar.setDoorOpen(false)
         step = .low
         sayLow(.m3OneHand)   // first the "hold the iPad with one hand" card; the walk starts when the child taps Got it
     }
@@ -517,6 +528,7 @@ final class DemoMission: ObservableObject {
     // The door swings open, then the success screen appears.
     private func openDoor() {
         doorOpened = true
+        ar.setDoorOpen(true)
         voiceMode = false   // the screen comes back for the success moment
         sfx.stop()
         awardMarble()

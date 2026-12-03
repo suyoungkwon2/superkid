@@ -19,7 +19,8 @@ struct M3StayLow: View {
             DemoCamera(ar: ar).ignoresSafeArea()
             if ar.isSimulated { Color(white: 0.55).ignoresSafeArea() } // no camera on the Simulator
 
-            if let hit = ar.doorHit { DoorSprite(hit: hit, isOpen: mission.doorOpened) }   // the door, drawn where the real door is
+            // On the iPad the door is drawn inside the AR scene (so furniture can hide it). This flat one is for the Simulator.
+            if ar.isSimulated, let hit = ar.doorHit { DoorSprite(hit: hit, isOpen: mission.doorOpened) }
             if !mission.doorOpened { DoorGuide(hit: ar.doorHit, angle: ar.doorAngle) }
             SmokeBand(cover: cover)
 

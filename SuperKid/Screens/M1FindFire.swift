@@ -25,10 +25,14 @@ struct M1FindFire: View {
                     })
             }
 
-            if isSmoke {
-                if let hit = ar.smokeHit { SmokeSprite(hit: hit) }
-            } else {
-                if let hit = ar.fireHit { FireSprite(hit: hit) }
+            // On the iPad the fire and smoke are drawn inside the AR scene (so furniture can hide them).
+            // These flat pictures are only for the Simulator, which has no AR scene.
+            if ar.isSimulated {
+                if isSmoke {
+                    if let hit = ar.smokeHit { SmokeSprite(hit: hit) }
+                } else {
+                    if let hit = ar.fireHit { FireSprite(hit: hit) }
+                }
             }
 
             TargetRing(
