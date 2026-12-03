@@ -298,6 +298,9 @@ final class DemoMission: ObservableObject {
     func startWalking() {
         guard lowBriefing else { return }
         lowBriefing = false
+        // "Standing height" = how the child holds the tablet right now. Without this, the height reached earlier
+        // (for example while looking up at the ceiling smoke) would count as standing, and a normal hold would look "low".
+        ar.resetStandingHeight()
         sinceLastLine = 0
         sayLow(.m3StayLow)
     }

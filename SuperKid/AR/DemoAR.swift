@@ -80,6 +80,13 @@ final class DemoAR: NSObject, ObservableObject {
         self.timer = timer
     }
 
+    /// Forget how high the tablet was before. The next frame sets the new "standing" height.
+    /// Needed because earlier steps (looking up at the ceiling smoke) raise the tablet higher than normal.
+    func resetStandingHeight() {
+        standingY = nil
+        heightDrop = 0
+    }
+
     func stop() {
         timer?.invalidate()
         timer = nil
