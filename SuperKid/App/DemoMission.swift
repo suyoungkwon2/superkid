@@ -1,4 +1,5 @@
 import SwiftUI
+import simd
 
 // The new demo flow, following the Figma "Acting" section.
 // One step at a time, always in this order. Later steps are added one milestone at a time.
@@ -6,6 +7,7 @@ import SwiftUI
 final class DemoMission: ObservableObject {
     enum Step {
         case safety      // M0 Check 4 things
+        case scan        // A6 home scan: point at the front door, then at the stove, hold still
         case findSmoke   // M1a look up and keep the ceiling smoke in the circle until it fills
         case findFire    // M1b keep the fire in the circle until it fills
         case shout       // M2 shout "Fire!" at the fire you found
@@ -16,6 +18,15 @@ final class DemoMission: ObservableObject {
 
     @Published private(set) var step: Step = .safety
     @Published private(set) var checked: Set<Int> = []
+
+    // Home scan
+    enum ScanTarget { case door, kitchen }
+    enum ScanState { case ready, scanning, saved }
+    @Published private(set) var scanTarget: ScanTarget = .door
+    @Published private(set) var scanState: ScanState = .ready
+    @Published private(set) var scanProgress = 0.0     // 0...1, how full the scan bar is
+    private var scanSamples: [SIMD3<Float>] = []        // the spots the middle of the screen pointed at while scanning
+    private var scanLostTime = 0.0
 
     // M1
     @Published private(set) var targetProgress = 0.0   // 0...1, how full the circle is
@@ -92,6 +103,11 @@ final class DemoMission: ObservableObject {
         if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") || arguments.contains("-startAtSuccess") || arguments.contains("-startAtCall") {
             checked = Set(0..<Self.safetyCheckCount)
             confirmSafety()
+            if step == .scan { finishScan() }   // the shortcuts skip the home scan too
+        }
+        if arguments.contains("-startAtScan") {
+            checked = Set(0..<Self.safetyCheckCount)
+            confirmSafety()
         }
         if arguments.contains("-startAtShout") {
             step = .shout
@@ -142,9 +158,110 @@ final class DemoMission: ObservableObject {
         guard allChecked else { return }
         targetProgress = 0
         targetFound = false
-        step = .findSmoke
         ar.start()
+        if Tuning.useHomeScan {
+            scanTarget = .door
+            scanState = .ready
+            scanProgress = 0
+            step = .scan
+            say(.scanDoor)
+        } else {
+            step = .findSmoke
+            say(.m1FindSmoke)
+        }
+    }
+
+    // MARK: A6 · home scan
+
+    var scanLine: VoiceLine {
+        switch (scanTarget, scanState) {
+        case (.door, .ready):       return .scanDoor
+        case (.door, .scanning):    return .scanDoorHold
+        case (.door, .saved):       return .scanDoorSaved
+        case (.kitchen, .ready):    return .scanKitchen
+        case (.kitchen, .scanning): return .scanKitchenHold
+        case (.kitchen, .saved):    return .scanDone
+        }
+    }
+
+    // START SCAN: the child holds the tablet still on the target until the bar is full.
+    func startScan() {
+        guard scanState == .ready else { return }
+        scanSamples = []
+        scanLostTime = 0
+        scanProgress = 0
+        scanState = .scanning
+        say(scanLine)
+    }
+
+    // STOP SCAN: back to the "ready" picture.
+    func stopScan() {
+        guard scanState == .scanning else { return }
+        scanState = .ready
+        scanProgress = 0
+        say(scanLine)
+    }
+
+    // SCAN AGAIN: throw the saved spot away and scan the same target once more.
+    func scanAgain() {
+        guard scanState == .saved else { return }
+        scanState = .ready
+        scanProgress = 0
+        say(scanLine)
+    }
+
+    // NEXT (after the door): scan the stove.
+    func nextScanTarget() {
+        guard scanState == .saved, scanTarget == .door else { return }
+        scanTarget = .kitchen
+        scanState = .ready
+        scanProgress = 0
+        say(scanLine)
+    }
+
+    // DONE (after the stove), or the Home button: the scan is over and the game starts with the smoke search.
+    // Anything that was not scanned goes to the fixed spots in Tuning.swift.
+    func finishScan() {
+        ar.finishScan()
+        scanState = .ready
+        targetProgress = 0
+        targetFound = false
+        step = .findSmoke
         say(.m1FindSmoke)
+    }
+
+    private func scanTick(_ dt: Double) {
+        guard scanState == .scanning else { return }
+        if ar.isSimulated {
+            scanProgress += dt / Tuning.scanSeconds     // no camera on the Simulator: just count up
+        } else if let point = ar.aimPoint() {
+            // "Hold still": if the aimed spot jumps far from where this scan started, start over.
+            if let first = scanSamples.first, simd_distance(point, first) > Tuning.scanSteadyMeters {
+                scanSamples = []
+                scanProgress = 0
+            }
+            scanSamples.append(point)
+            scanLostTime = 0
+            scanProgress = min(1, scanProgress + dt / Tuning.scanSeconds)
+        } else {
+            scanLostTime += dt
+            if scanLostTime > Tuning.scanGraceSeconds { scanProgress = max(0, scanProgress - dt / Tuning.scanSeconds) }
+        }
+        guard scanProgress >= 1 else { return }
+
+        // Full: save the middle of all the samples (the median ignores a few wild ones).
+        if let spot = Self.median(scanSamples) {
+            if scanTarget == .door { ar.setDoor(at: spot) } else { ar.setFire(at: spot) }
+        }
+        scanProgress = 1
+        scanState = .saved
+        say(scanLine)
+    }
+
+    private static func median(_ points: [SIMD3<Float>]) -> SIMD3<Float>? {
+        guard !points.isEmpty else { return nil }
+        func mid(_ values: [Float]) -> Float { values.sorted()[values.count / 2] }
+        return SIMD3(mid(points.map(\.x)), mid(points.map(\.y)), mid(points.map(\.z)))
     }
 
     // DEVELOPER ONLY: jumps to the next step so testing does not need every step. Used by the Skip button
@@ -160,6 +277,8 @@ final class DemoMission: ObservableObject {
         case .safety:
             checked = Set(0..<Self.safetyCheckCount)
             confirmSafety()
+        case .scan:
+            finishScan()
         case .findSmoke:
             targetProgress = 0
             step = .findFire
@@ -193,6 +312,7 @@ final class DemoMission: ObservableObject {
         switch step {
         case .findSmoke: dwell(on: ar.smokeHit, dt)
         case .findFire:  dwell(on: ar.fireHit, dt)
+        case .scan:      scanTick(dt)
         case .shout:     shoutTick(dt)
         case .low:       lowTick(dt)
         case .call:      callTick(dt)

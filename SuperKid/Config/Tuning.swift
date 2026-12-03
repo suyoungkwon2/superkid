@@ -133,6 +133,22 @@ enum Tuning {
     static let showMicDebug = true
     /// Developer button on the left edge that jumps to the next step. Set to false before the demo.
     static let showSkipButton = true
+    // Home scan (before the game). The child points the tablet at the front door, then at the stove, and holds still.
+    // The door, fire and smoke are then placed on those real spots. false = skip the scan and use the fixed spots above.
+    static let useHomeScan = true
+    /// Hold the tablet steady on the target this long (seconds) to save it.
+    static let scanSeconds = 2.5
+    /// If the tablet loses the target for longer than this (seconds), the progress bar starts to empty.
+    static let scanGraceSeconds = 0.4
+    /// If the aimed spot moves more than this (meters) during a scan, the scan starts over ("hold still").
+    static let scanSteadyMeters: Float = 0.5
+    /// The flame floats this far above the spot the child pointed at (meters), and is pulled this far toward the child.
+    static let fireAboveSurface: Float = 0.15
+    static let fireTowardChild: Float = 0.10
+    /// The smoke hangs this far below the real ceiling (meters). If no ceiling is found, `smokeAboveCamera` is used.
+    static let smokeBelowCeiling: Float = 0.35
+    /// The door picture is pulled this far off the wall toward the child, so it does not sink into the wall (meters).
+    static let doorSetBack: Float = 0.05
     /// How long "Fire found!" / "Smoke found!" stays on screen before the next step.
     static let foundBannerSeconds = 1.6
 }

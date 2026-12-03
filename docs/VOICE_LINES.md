@@ -8,6 +8,12 @@ If a file is missing, the app falls back to the iPad's built-in voice (AVSpeechS
 | File name | Screen | Line (shown in the bubble) |
 |---|---|---|
 | `m0_intro` | M0 Safety check | Let's check your space first. Remember, the fire is not real. |
+| `scan_door` | Home scan, front door | Point at the front door. (Figma A6) |
+| `scan_door_hold` | Home scan, scanning the door | Hold still… scanning the front door. (Figma A6) |
+| `scan_door_saved` | Home scan, door saved | Front door saved! Next, the kitchen. (Figma says "living room"; changed to kitchen, confirm) |
+| `scan_kitchen` | Home scan, stove | Now point at the stove. Stay back! (my wording, confirm) |
+| `scan_kitchen_hold` | Home scan, scanning the kitchen | Hold still… scanning the kitchen. (my wording, confirm) |
+| `scan_done` | Home scan, finished | All done! Let's practice in your home. (Figma A6 says "build your home"; confirm) |
 | `m1_find_fire` | M1 Fire signs | Move the iPad. Put the fire in the circle! |
 | `m1_find_smoke` | M1 Fire signs (ceiling) | TODO: line for "look up at the smoke" (not in Figma yet) |
 | `m1_smoke_found` | M1 smoke found | TODO: confirm. Screen shows the label "Smoke found!" |

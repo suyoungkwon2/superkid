@@ -5,6 +5,12 @@ import Foundation
 // If a file is missing, the iPad's built-in voice reads `text` instead.
 enum VoiceLine: String {
     case m0Intro        = "m0_intro"
+    case scanDoor       = "scan_door"
+    case scanDoorHold   = "scan_door_hold"
+    case scanDoorSaved  = "scan_door_saved"
+    case scanKitchen    = "scan_kitchen"
+    case scanKitchenHold = "scan_kitchen_hold"
+    case scanDone       = "scan_done"
     case m1FindFire     = "m1_find_fire"
     case m1FindSmoke    = "m1_find_smoke"
     case m1FireFound    = "m1_fire_found"
@@ -29,6 +35,13 @@ enum VoiceLine: String {
     var text: String {
         switch self {
         case .m0Intro:     return "Let’s check your space first. Remember, the fire is not real."
+        // Home scan lines. The door lines are from Figma A6; the kitchen and done lines are my wording. TODO: confirm with the designer.
+        case .scanDoor:    return "Point at the front door."
+        case .scanDoorHold: return "Hold still… scanning the front door."
+        case .scanDoorSaved: return "Front door saved! Next, the kitchen."
+        case .scanKitchen: return "Now point at the stove. Stay back!"
+        case .scanKitchenHold: return "Hold still… scanning the kitchen."
+        case .scanDone:    return "All done! Let’s practice in your home."
         case .m1FindFire:  return "Move the iPad. Put the fire in the circle!"
         case .m1FindSmoke: return "Look up! Find the smoke on the ceiling."   // TODO: confirm wording with the designer
         case .m1FireFound: return "Fire found!"                                // TODO: confirm wording with the designer

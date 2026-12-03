@@ -34,6 +34,8 @@ struct DemoRoot: View {
         switch mission.step {
         case .safety:
             M0SafetyCheck(mission: mission)
+        case .scan:
+            A6HomeScan(mission: mission, ar: mission.ar)
         case .findFire, .findSmoke:
             M1FindFire(mission: mission, ar: mission.ar)
         case .shout:

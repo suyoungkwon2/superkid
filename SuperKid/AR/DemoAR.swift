@@ -48,6 +48,8 @@ final class DemoAR: NSObject, ObservableObject {
     private var smokeWorld: SIMD3<Float>?
     private var doorWorld: SIMD3<Float>?
     private var standingY: Float?
+    private var autoPlace = true        // false during the home scan: the child places the spots, not the fixed numbers
+    private var lastCamera: simd_float4x4?
 
     override init() {
         super.init()
@@ -65,6 +67,7 @@ final class DemoAR: NSObject, ObservableObject {
         doorWorld = nil
         standingY = nil
         heightDrop = 0
+        autoPlace = !Tuning.useHomeScan
         if !isSimulated {
             let configuration = ARWorldTrackingConfiguration()
             configuration.planeDetection = [.horizontal]
@@ -133,13 +136,8 @@ final class DemoAR: NSObject, ObservableObject {
 
         let camera = frame.camera.transform
         let cameraPosition = SIMD3<Float>(camera.columns.3.x, camera.columns.3.y, camera.columns.3.z)
-        if fireWorld == nil {
-            let fire = firePosition(startingAt: camera)
-            fireWorld = fire
-            // The smoke floats straight above the fire, up near the ceiling.
-            smokeWorld = SIMD3(fire.x, cameraPosition.y + Float(Tuning.smokeAboveCamera), fire.z)
-            doorWorld = doorPosition(startingAt: camera)
-        }
+        lastCamera = camera
+        if autoPlace { placeMissingSpots(camera) }
 
         // Standing height = the highest the tablet has been. Crouching lowers the tablet below it.
         standingY = max(standingY ?? cameraPosition.y, cameraPosition.y)
@@ -158,6 +156,79 @@ final class DemoAR: NSObject, ObservableObject {
         smokeHit = screenHit(of: smokeWorld, cameraPosition: cameraPosition, camera: camera)
         onFrame?(dt)
     }
+
+    // Puts the fire, smoke and door on the fixed spots (Tuning.swift), but only the ones the scan did not place.
+    private func placeMissingSpots(_ camera: simd_float4x4) {
+        let position = SIMD3<Float>(camera.columns.3.x, camera.columns.3.y, camera.columns.3.z)
+        if fireWorld == nil {
+            let fire = firePosition(startingAt: camera)
+            fireWorld = fire
+            // The smoke floats straight above the fire, up near the ceiling.
+            smokeWorld = SIMD3(fire.x, position.y + Float(Tuning.smokeAboveCamera), fire.z)
+        }
+        if doorWorld == nil { doorWorld = doorPosition(startingAt: camera) }
+    }
+
+    // MARK: Home scan
+
+    /// The real-world spot in the middle of the screen (a raycast against the LiDAR mesh), or nil if there is none.
+    func aimPoint() -> SIMD3<Float>? {
+        guard !isSimulated, !view.bounds.isEmpty,
+              let hit = view.raycast(from: viewCenter, allowing: .estimatedPlane, alignment: .any).first else { return nil }
+        let t = hit.worldTransform.columns.3
+        return SIMD3(t.x, t.y, t.z)
+    }
+
+    /// Shoots a ray from `origin` and returns where it first hits a real surface.
+    private func rayHit(from origin: SIMD3<Float>, direction: SIMD3<Float>, alignment: ARRaycastQuery.TargetAlignment) -> SIMD3<Float>? {
+        let query = ARRaycastQuery(origin: origin, direction: direction, allowing: .estimatedPlane, alignment: alignment)
+        guard let hit = view.session.raycast(query).first else { return nil }
+        let t = hit.worldTransform.columns.3
+        return SIMD3(t.x, t.y, t.z)
+    }
+
+    private var cameraPosition: SIMD3<Float>? {
+        guard let c = lastCamera else { return nil }
+        return SIMD3(c.columns.3.x, c.columns.3.y, c.columns.3.z)
+    }
+
+    // A flat direction from `point` toward the tablet (so things can be pulled off the wall toward the child).
+    private func flatDirection(from point: SIMD3<Float>, toward target: SIMD3<Float>?) -> SIMD3<Float> {
+        guard let target else { return [0, 0, 0] }
+        let flat = SIMD3<Float>(target.x - point.x, 0, target.z - point.z)
+        return simd_length(flat) > 0.01 ? simd_normalize(flat) : [0, 0, 0]
+    }
+
+    /// The child pointed at the front door. The door picture goes there, standing on the real floor.
+    func setDoor(at hit: SIMD3<Float>) {
+        let toChild = flatDirection(from: hit, toward: cameraPosition)
+        // Find the real floor under the door with a ray going down (started a little in front of the wall).
+        var floorY = (cameraPosition?.y ?? hit.y + Float(Tuning.cameraHeightAboveFloor)) - Float(Tuning.cameraHeightAboveFloor)
+        if let floor = rayHit(from: hit + toChild * 0.3, direction: [0, -1, 0], alignment: .horizontal),
+           (0.3...2.5).contains(hit.y - floor.y) {
+            floorY = floor.y
+        }
+        // The middle of the doorway is 1 m above the floor.
+        doorWorld = SIMD3(hit.x + toChild.x * Tuning.doorSetBack, floorY + 1.0, hit.z + toChild.z * Tuning.doorSetBack)
+    }
+
+    /// The child pointed at the stove. The flame goes there, and the smoke goes up to the real ceiling above it.
+    func setFire(at hit: SIMD3<Float>) {
+        let toChild = flatDirection(from: hit, toward: cameraPosition)
+        let flame = SIMD3(hit.x + toChild.x * Tuning.fireTowardChild,
+                          hit.y + Tuning.fireAboveSurface,
+                          hit.z + toChild.z * Tuning.fireTowardChild)
+        fireWorld = flame
+        var smokeY = (cameraPosition?.y ?? flame.y) + Float(Tuning.smokeAboveCamera)
+        if let ceiling = rayHit(from: flame + SIMD3(0, 0.3, 0), direction: [0, 1, 0], alignment: .horizontal),
+           (0.8...3.5).contains(ceiling.y - flame.y) {
+            smokeY = ceiling.y - Tuning.smokeBelowCeiling
+        }
+        smokeWorld = SIMD3(flame.x, smokeY, flame.z)
+    }
+
+    /// The scan is over (or skipped). Anything the scan did not place goes to the fixed spots.
+    func finishScan() { autoPlace = true }
 
     // The fire goes `fireDistance` meters from the starting spot, turned by `fireBearingDegrees`
     // to the right of where the tablet faces. All three numbers are in Tuning.swift.
