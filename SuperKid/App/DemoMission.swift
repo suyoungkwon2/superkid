@@ -150,7 +150,8 @@ final class DemoMission: ObservableObject {
     // DEVELOPER ONLY: jumps to the next step so testing does not need every step. Used by the Skip button
     // (Tuning.showSkipButton). It stops the sounds of the current step first.
     func devSkip() {
-        guard !targetFound, !doorOpened else { return }   // wait for a "found" banner or door effect to finish
+        // Wait for a "found" banner or door effect to finish. (On the shout step targetFound stays true, so it is allowed.)
+        guard step == .shout || !targetFound, !doorOpened else { return }
         listenTask?.cancel()
         audio.stopListening()
         sfx.stop()
@@ -376,7 +377,7 @@ final class DemoMission: ObservableObject {
         turnTime = Tuning.voiceTurnCoach && abs(angle) > Tuning.voiceTurnDegrees ? turnTime + dt : 0
 
         guard canSpeak else { return }
-        if !almostThereSaid && ar.doorDistance <= Tuning.almostThereRange {
+        if Tuning.voiceAlmostThere && !almostThereSaid && ar.doorDistance <= Tuning.almostThereRange {
             almostThereSaid = true
             sayLow(.m3AlmostThere)
         } else if slipTime >= Tuning.voiceSlipSeconds {
