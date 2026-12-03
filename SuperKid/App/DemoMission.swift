@@ -308,14 +308,14 @@ final class DemoMission: ObservableObject {
     }
 
     // While the tablet is too high, a warning beep repeats: the higher it is, the higher and faster the beeps.
-    // It stays quiet while the teacher is talking so the words can be heard.
+    // It keeps playing while the teacher talks, just quieter, so it sits in the background.
     private func warningTick(drop: Double, nowLow: Bool, _ dt: Double) {
         guard !nowLow else { return }
         warnIn -= dt
         guard warnIn <= 0 else { return }
         let danger = 1 - min(max(drop / Tuning.lowDrop, 0), 1)   // 1 = standing, 0 = almost low
         warnIn = Tuning.warnSlowSeconds + (Tuning.warnFastSeconds - Tuning.warnSlowSeconds) * danger
-        if !voice.isBusy { sfx.warning(danger: danger) }
+        sfx.warning(danger: danger, quieter: voice.isBusy)
     }
 
     // Voice mode: when the child is bent very low, the screen goes dark and the teacher guides by voice

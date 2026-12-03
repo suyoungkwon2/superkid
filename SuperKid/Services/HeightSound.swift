@@ -10,14 +10,14 @@ final class HeightSound {
     private var cache: [String: Data] = [:]
 
     /// `danger` 0...1: 0 = just above "low enough", 1 = standing straight.
-    func warning(danger: Double) {
+    func warning(danger: Double, quieter: Bool = false) {
         let level = min(max(danger, 0), 1)
         let hz = Tuning.warnLowHz + (Tuning.warnHighHz - Tuning.warnLowHz) * level
         // Very high = a double beep, so it feels more urgent.
         let notes: [Note] = level > 0.66
             ? [Note(hz: hz, start: 0, length: 0.09), Note(hz: hz, start: 0.13, length: 0.09)]
             : [Note(hz: hz, start: 0, length: 0.12)]
-        play(key: "warn\(Int(hz / 20))-\(notes.count)", notes: notes, buzzy: true, volume: Tuning.sfxVolume * Float(0.6 + 0.4 * level))
+        play(key: "warn\(Int(hz / 20))-\(notes.count)", notes: notes, buzzy: true, volume: Tuning.sfxVolume * Float(0.6 + 0.4 * level) * (quieter ? Tuning.sfxVolumeWhileTalking : 1))
     }
 
     func good() {

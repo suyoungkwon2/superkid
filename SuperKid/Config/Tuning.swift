@@ -53,9 +53,9 @@ enum Tuning {
     static let shoutReminderSeconds = 8.0
     // M3 stay low & go. "Drop" = how many meters lower the tablet is than when the child stood up straight.
     /// The child counts as "low" once the tablet has dropped this much (about a crouch).
-    static let lowDrop = 0.32
+    static let lowDrop = 0.25
     /// On the height gauge, the child's picture reaches the bottom of the tube at this drop.
-    static let gaugeFullDrop = 0.45
+    static let gaugeFullDrop = 0.35
     /// Smoke is fully down (covers over half the screen) while the drop is below this; fully up at `lowDrop`.
     static let smokeStandingDrop = 0.05
     /// Where the smoke's lower edge sits, as a fraction of the screen height (0 = top, 1 = bottom).
@@ -72,9 +72,9 @@ enum Tuning {
     // M3 voice mode. When the child is bent very low (crawling, tablet in one hand), the screen goes dark and
     // the teacher guides by voice only. "Drop" is in meters, like `lowDrop`.
     /// Voice mode starts when the tablet has dropped this much (deeper than `lowDrop`).
-    static let voiceModeDrop = 0.45
+    static let voiceModeDrop = 0.35
     /// Voice mode ends (screen comes back) when the drop gets smaller than this. Lower than `voiceModeDrop` so it does not flicker.
-    static let voiceModeExitDrop = 0.38
+    static let voiceModeExitDrop = 0.29
     /// In voice mode, if the child rises above `voiceModeDrop` for this long (seconds), the teacher says "Lower!".
     static let voiceSlipSeconds = 1.5
     /// Least time (seconds) between two coaching lines, so the teacher does not talk over herself.
@@ -91,6 +91,8 @@ enum Tuning {
     static let soundEffects = true
     /// 0...1, how loud the effects are compared to the teacher's voice.
     static let sfxVolume: Float = 0.7
+    /// Warning beeps keep playing while the teacher talks, but this much quieter (1 = same volume) so the words stay clear.
+    static let sfxVolumeWhileTalking: Float = 0.45
     /// Beep pitch (Hz) just above "low enough" and when standing straight.
     static let warnLowHz = 520.0
     static let warnHighHz = 980.0
