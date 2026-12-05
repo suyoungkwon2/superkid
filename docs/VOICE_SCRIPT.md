@@ -17,9 +17,9 @@ Fire signs now come one at a time, in this order: **smoke on the ceiling → spa
 | `m3_stay_low` | M3 start / child stands up | Smoke goes up high. Stay low and follow the path to the door. |
 | `m3_great_job` | M3 child is low | Great job! Stay low and keep going! |
 
-## Recorded Dec 5 (Voice_Mel_1.wav, plus scan lines from the first recording)
+## Recorded Dec 5 (Voice_Mel_2.wav, new voice type)
 
-m1_find_smoke, m1_smoke_found, m1_find_outlet, m1_outlet_found ("Tell a grown-up." left out), m2_shout, m4_outside, scan_door, scan_door_hold, scan_kitchen_hold. Still to record: the rows below that are not in this list.
+m1_find_smoke, m1_smoke_found, m1_find_outlet, m1_outlet_found ("Tell a grown-up." left out), m2_shout, m4_outside. The home scan has no recorded voice (team members do it once, it is not shown in the demo); the iPad voice reads it. Still to record: the rows below that are not in this list.
 
 ## To record (in the order of the game)
 
