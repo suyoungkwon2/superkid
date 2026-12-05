@@ -1,56 +1,13 @@
-# Teacher voice: what is recorded and what is still to record
+# Teacher voice: full script (Dec 5, 2026)
 
-Decided Dec 5, 2026. This file replaces the "Line" column of `VOICE_LINES.md` where they differ.
+One file per line, in the order of the game. Put the finished files in `SuperKid/Resources/Voice/`
+with the file name in the first column (`.wav` or `.m4a`, same format for all).
 The bubble text in `SuperKid/Config/VoiceLines.swift` is the same as the lines below, word for word.
-Put each new file in `SuperKid/Resources/Voice/` using the file name in the first column (`.wav` or `.m4a`).
+If a recorded line says something different, tell Claude and the bubble text will be changed to match.
+Tone: calm, warm, slow, like a kind teacher. Never scary. Each line is 2 to 6 seconds.
 Until a file exists, the iPad's built-in voice reads the line.
 
-Fire signs now come one at a time, in this order: **smoke on the ceiling → sparking plug → fire on the stove (one flame)** → shout.
-
-## Already recorded (cut from "Generated Audio December 04, 2026 - 1_59AM.wav")
-
-| File | Screen | Line |
-|---|---|---|
-| `m0_intro` | M0 Check 4 things | Let's check your space first. Remember, the fire is not real. |
-| `m1_find_fire` | M1 step 3, fire on the stove | The alarm is ringing. Move the iPad to look for the fire. Put the fire in the circle. |
-| `m1_fire_found` | M1 step 3 done | You found the fire. Never go close to it. |
-| `m3_stay_low` | M3 start / child stands up | Smoke goes up high. Stay low and follow the path to the door. |
-| `m3_great_job` | M3 child is low | Great job! Stay low and keep going! |
-
-## Recorded Dec 5 (Voice_Mel_2.wav, new voice type)
-
-m1_find_smoke, m1_smoke_found, m1_find_outlet, m1_outlet_found ("Tell a grown-up." left out), m2_shout, m4_outside. The home scan has no recorded voice (team members do it once, it is not shown in the demo); the iPad voice reads it. Still to record: the rows below that are not in this list.
-
-## To record (in the order of the game)
-
-Tone: calm, warm, slow, like a kind teacher. Never scary. About 2 to 5 seconds each.
-
-| File | Screen | Line |
-|---|---|---|
-| `m1_find_smoke` | M1 step 1 starts | Look up! Find the smoke on the ceiling. Put it in the circle. |
-| `m1_smoke_found` | M1 step 1 done | Smoke is a fire sign! Breathing smoke is dangerous. |
-| `m1_find_outlet` | M1 step 2 starts | Now look at the wall. Find the smoke and sparks at the plug. Put them in the circle. |
-| `m1_outlet_found` | M1 step 2 done | Sparks and smoke from a plug are a fire sign. |
-| `m2_shout` | M2 Shout "Fire!" | Now shout “Fire!” as loud as you can! |
-| `m2_louder` | M2, child is quiet | Louder! Like someone is in the next room. |
-| `m4_outside` | M4 door opens | You made it out! Never go back in. |
-| `m5_before_call` | M5 before the call | You're about to make a practice call. Tap the green button to call 911. |
-| `m5_q1` | M5 operator question 1 | What's your emergency? |
-| `m5_q2` | M5 operator question 2 | Where are you? |
-| `m5_q3` | M5 operator question 3 | Who are you? |
-| `m5_done` | M5 call complete | You told 911 all three things! |
-
-### M3 voice mode (child crawls and cannot look at the screen)
-
-| File | When | Line |
-|---|---|---|
-| `m3_two_ways` | Card "2 ways to stay low" before the walk | Look and hold the iPad, or tuck it in and listen to the directions! |
-| `m3_low_enough` | Child bends very low | That's low enough! Keep going. I'll guide you. |
-| `m3_lower` | Child rises a bit | Lower! Get a little lower. |
-
-Two more (`m3_almost_there`, `m3_turn_left` / `m3_turn_right`) are switched off in `Tuning.swift`, so they are not needed.
-
-### Home scan (the first screens, before the safety check)
+## 0. Home scan (optional: team members do it once, not shown in the demo, iPad voice is fine)
 
 | File | When | Line |
 |---|---|---|
@@ -61,10 +18,60 @@ Two more (`m3_almost_there`, `m3_turn_left` / `m3_turn_right`) are switched off 
 | `scan_kitchen_hold` | Scanning the stove | Hold still… scanning the kitchen. |
 | `scan_done` | Scan finished | All done! Let's practice in your home. |
 
-The long recording already has `scan_door` and `scan_door_hold` word for word (at about 6.8 s and 9.2 s).
-The other scan lines in the recording talk about the living room and bathroom, which this demo does not scan.
+## 1. Safety check (the demo starts here)
 
-## Recorded, but not used by the app yet
+| File | When | Line |
+|---|---|---|
+| `m0_intro` | "Check 4 things" screen opens | Let's check your space first. Remember, the fire is not real. |
 
-- `m4_safe_call911.wav`: "You're outside and safe. Never go back inside. Now call 9-1-1." (renamed from `m4_outside`). Could play after the success screen, before the call.
-- In the long recording, not cut yet: "Too high. Smoke goes up. Get low again." (about 183 s), "Oh, no, the fire spread. Let's go back to that moment and try again." (about 189 s), "Amazing work! You finished the home mission!" (about 205 s). The app has no screens for them yet.
+## 2. Step 1 · Fire signs (smoke, then the plug, then the fire on the stove)
+
+| File | When | Line |
+|---|---|---|
+| `m1_find_smoke` | Smoke search starts | Look up! Find the smoke on the ceiling. Put it in the circle. |
+| `m1_smoke_found` | Smoke found | Smoke is a fire sign! Breathing smoke is dangerous. |
+| `m1_find_outlet` | Plug search starts | Now look at the wall. Find the smoke and sparks at the plug. Put them in the circle. |
+| `m1_outlet_found` | Plug found | Sparks and smoke from a plug are a fire sign. |
+| `m1_find_fire` | Stove fire search starts | The alarm is ringing. Move the iPad to look for the fire. Put the fire in the circle. |
+| `m1_fire_found` | Fire found | You found the fire. Never go close to it. |
+
+## 3. Step 2 · Shout "Fire!"
+
+| File | When | Line |
+|---|---|---|
+| `m2_shout` | Shout screen opens | Now shout “Fire!” as loud as you can! |
+| `m2_louder` | Child stays quiet (said again every 8 s) | Louder! Like someone is in the next room. |
+
+## 4. Step 3 · Stay low & go
+
+| File | When | Line |
+|---|---|---|
+| `m3_two_ways` | "2 ways to stay low" card | Look and hold the iPad, or tuck it in and listen to the directions! |
+| `m3_stay_low` | Child taps "Got it" and starts walking; said again if the child stands up | Smoke goes up high. Stay low and follow the path to the door. |
+| `m3_great_job` | Child gets low | Great job! Stay low and keep going! |
+| `m3_low_enough` | Voice mode starts (iPad tucked in, screen dark) | That's low enough! Keep going. I'll guide you. |
+| `m3_lower` | Voice mode, child rises a bit | Lower! Get a little lower. |
+
+Switched off in `Tuning.swift` (not needed now): `m3_almost_there` "Almost there! Keep crawling.",
+`m3_turn_left` "Turn a little to the left.", `m3_turn_right` "Turn a little to the right."
+
+## 5. Door opens
+
+| File | When | Line |
+|---|---|---|
+| `m4_outside` | Success screen | You made it out! Never go back in. |
+
+## 6. Step 4 · Call 911 (practice call, nothing is really dialed)
+
+| File | When | Line |
+|---|---|---|
+| `m5_before_call` | Before the call | You're about to make a practice call. Tap the green button to call 911. |
+| `m5_q1` | Operator question 1 | What's your emergency? |
+| `m5_q2` | Operator question 2 | Where are you? |
+| `m5_q3` | Operator question 3 | Who are you? |
+| `m5_done` | Call complete | You told 911 all three things! |
+
+## Not in the app yet (no screen for them)
+
+"Too high. Smoke goes up. Get low again." · "Oh, no, the fire spread. Let's go back to that moment and try again." ·
+"Amazing work! You finished the home mission!"
