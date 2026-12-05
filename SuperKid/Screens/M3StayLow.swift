@@ -21,6 +21,16 @@ struct M3StayLow: View {
 
             // On the iPad the door is drawn inside the AR scene (so furniture can hide it). This flat one is for the Simulator.
             if ar.isSimulated, let hit = ar.doorHit { DoorSprite(hit: hit, isOpen: mission.doorOpened) }
+            // Touching the door opens it too (same as walking up to it).
+            Color.clear.contentShape(Rectangle()).ignoresSafeArea()
+                .gesture(SpatialTapGesture().onEnded { tap in
+                    guard let hit = ar.doorHit else { return }
+                    let h = DoorSprite.height(at: hit.distance)
+                    // The tap counts if it lands in the doorway (a box around the door spot).
+                    if abs(tap.location.x - hit.point.x) < h * 0.25 && abs(tap.location.y - hit.point.y) < h * 0.45 {
+                        mission.touchDoor()
+                    }
+                })
             if !mission.doorOpened { DoorGuide(hit: ar.doorHit, angle: ar.doorAngle) }
             SmokeBand(cover: cover)
 

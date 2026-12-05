@@ -13,7 +13,8 @@ final class DemoMission: ObservableObject {
         case findFire    // M1c keep the fire on the stove in the circle until it fills
         case shout       // M2 shout "Fire!" at the fire you found
         case low         // M3 stay low and walk to the door
-        case success     // M4 the door opened: "You made it out!"
+        case levelClear  // B3 "Level 1 cleared!" with the big badge (after the door opened and the teacher spoke)
+        case badges      // B4 the badge shrinks into the first card of the badge list
         case call        // M5 practice call to 911
     }
 
@@ -107,7 +108,7 @@ final class DemoMission: ObservableObject {
             Task { try? await Task.sleep(for: .seconds(1)); awardMarble() }
         }
         if Tuning.useHomeScan { beginScan() }
-        if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") || arguments.contains("-startAtSuccess") || arguments.contains("-startAtCall") {
+        if arguments.contains("-startAtFindSmoke") || arguments.contains("-startAtShout") || arguments.contains("-startAtLow") || arguments.contains("-startAtLevelClear") || arguments.contains("-startAtCall") {
             checked = Set(0..<Self.safetyCheckCount)
             ar.finishScan()   // the shortcuts skip the home scan: fixed spots
             confirmSafety()
@@ -121,8 +122,9 @@ final class DemoMission: ObservableObject {
         if arguments.contains("-startAtLow") {
             startLow()
         }
-        if arguments.contains("-startAtSuccess") {
-            step = .success
+        if arguments.contains("-startAtLevelClear") {
+            marbles = 3
+            showLevelClear()
         }
         if arguments.contains("-startAtCall") {
             startCall()
@@ -317,9 +319,10 @@ final class DemoMission: ObservableObject {
         case .shout:
             startLow()
         case .low:
-            step = .success
-            say(.m4Outside)
-        case .success:
+            openDoor()
+        case .levelClear:
+            step = .badges
+        case .badges:
             startCall()
         case .call:
             break
@@ -583,7 +586,13 @@ final class DemoMission: ObservableObject {
 
     // MARK: M4 · the door opens
 
-    // The door swings open, then the success screen appears.
+    // The child touched the door (or walked up to it): it opens right away.
+    func touchDoor() {
+        guard step == .low, !lowBriefing, !doorOpened else { return }
+        openDoor()
+    }
+
+    // The door swings open, the teacher says "You made it out!", then the "Level 1 cleared!" screen appears.
     private func openDoor() {
         doorOpened = true
         ar.setDoorOpen(true)
@@ -594,8 +603,32 @@ final class DemoMission: ObservableObject {
         Task {
             try? await Task.sleep(for: .seconds(Tuning.doorToSuccessDelay))
             guard g == generation else { return }
-            step = .success
             say(.m4Outside)
+            // Wait until the teacher has finished (with a cap), so the voice is never cut off by the next screen.
+            try? await Task.sleep(for: .seconds(0.6))
+            var waited = 0.6
+            while voice.isBusy && waited < Tuning.outsideVoiceMaxSeconds {
+                try? await Task.sleep(for: .seconds(0.1))
+                waited += 0.1
+            }
+            guard g == generation else { return }
+            try? await Task.sleep(for: .seconds(Tuning.afterVoicePause))
+            guard g == generation else { return }
+            showLevelClear()
+        }
+    }
+
+    // MARK: B3 / B4 · level cleared, then the badge list
+
+    // "Level 1 cleared!" shows for a few seconds, then the badge shrinks into the badge list.
+    private func showLevelClear() {
+        step = .levelClear
+        sfx.great()   // rising chime
+        let g = generation
+        Task {
+            try? await Task.sleep(for: .seconds(Tuning.levelClearSeconds))
+            guard g == generation, step == .levelClear else { return }
+            withAnimation(.easeInOut(duration: Tuning.badgeShrinkSeconds)) { step = .badges }
         }
     }
 

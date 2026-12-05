@@ -42,8 +42,8 @@ struct DemoRoot: View {
             M2Shout(mission: mission, ar: mission.ar)
         case .low:
             M3StayLow(mission: mission, ar: mission.ar)
-        case .success:
-            M4Success(mission: mission)
+        case .levelClear, .badges:
+            B3LevelClear(mission: mission)   // one view for both, so the badge can glide from big to small
         case .call:
             M5Call(mission: mission)
         }

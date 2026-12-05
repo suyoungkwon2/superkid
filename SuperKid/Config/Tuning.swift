@@ -128,6 +128,17 @@ enum Tuning {
     /// How long the door takes to swing open. The success screen appears shortly after.
     static let doorOpenSeconds = 1.0
     static let doorToSuccessDelay = 1.5
+    /// After the door opens, the teacher says "You made it out!". We wait for the voice to end, at most this long (seconds).
+    static let outsideVoiceMaxSeconds = 6.0
+    /// A short quiet moment after the voice, before the "Level 1 cleared!" screen.
+    static let afterVoicePause = 0.5
+    /// "Level 1 cleared!" stays this long before the badge shrinks into the badge list.
+    static let levelClearSeconds = 4.5
+    /// How long the badge takes to shrink into the first card of the badge list.
+    static let badgeShrinkSeconds = 0.9
+    /// How far (points) the background clouds start away from the middle; they glide in over `cloudGatherSeconds`.
+    static let cloudGatherDistance = 70.0
+    static let cloudGatherSeconds = 4.5
     // M5 call. The operator asks, then the microphone starts listening this long after (so it does not hear the operator).
     static let callListenDelay = 2.2
     /// Demo rule for the call: any voice passes. The app measures the room's background noise for this many seconds first,
