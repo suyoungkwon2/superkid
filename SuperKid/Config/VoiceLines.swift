@@ -50,7 +50,7 @@ enum VoiceLine: String {
         case .m1FindSmoke: return "Look up! Find the smoke on the ceiling. Put it in the circle."
         case .m1SmokeFound: return "Smoke is a fire sign! Breathing smoke is dangerous."
         case .m1FindOutlet: return "Now look at the wall. Find the smoke and sparks at the plug. Put them in the circle."
-        case .m1OutletFound: return "Sparks and smoke from a plug are a fire sign. Tell a grown-up."
+        case .m1OutletFound: return "Sparks and smoke from a plug are a fire sign."
         case .m1FindFire:  return "The alarm is ringing. Move the iPad to look for the fire. Put the fire in the circle."
         case .m1FireFound: return "You found the fire. Never go close to it."
         case .m2Shout:     return "Now shout “Fire!” as loud as you can!"   // new script, see docs/VOICE_SCRIPT.md

@@ -17,6 +17,10 @@ Fire signs now come one at a time, in this order: **smoke on the ceiling → spa
 | `m3_stay_low` | M3 start / child stands up | Smoke goes up high. Stay low and follow the path to the door. |
 | `m3_great_job` | M3 child is low | Great job! Stay low and keep going! |
 
+## Recorded Dec 5 (Voice_Mel_1.wav, plus scan lines from the first recording)
+
+m1_find_smoke, m1_smoke_found, m1_find_outlet, m1_outlet_found ("Tell a grown-up." left out), m2_shout, m4_outside, scan_door, scan_door_hold, scan_kitchen_hold. Still to record: the rows below that are not in this list.
+
 ## To record (in the order of the game)
 
 Tone: calm, warm, slow, like a kind teacher. Never scary. About 2 to 5 seconds each.
@@ -26,7 +30,7 @@ Tone: calm, warm, slow, like a kind teacher. Never scary. About 2 to 5 seconds e
 | `m1_find_smoke` | M1 step 1 starts | Look up! Find the smoke on the ceiling. Put it in the circle. |
 | `m1_smoke_found` | M1 step 1 done | Smoke is a fire sign! Breathing smoke is dangerous. |
 | `m1_find_outlet` | M1 step 2 starts | Now look at the wall. Find the smoke and sparks at the plug. Put them in the circle. |
-| `m1_outlet_found` | M1 step 2 done | Sparks and smoke from a plug are a fire sign. Tell a grown-up. |
+| `m1_outlet_found` | M1 step 2 done | Sparks and smoke from a plug are a fire sign. |
 | `m2_shout` | M2 Shout "Fire!" | Now shout “Fire!” as loud as you can! |
 | `m2_louder` | M2, child is quiet | Louder! Like someone is in the next room. |
 | `m4_outside` | M4 door opens | You made it out! Never go back in. |
