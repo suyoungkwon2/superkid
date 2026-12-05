@@ -41,3 +41,20 @@ struct SmokeSprite: View {
             .accessibilityHidden(true)
     }
 }
+
+// The sparking plug (Figma "Group 148", 82 x 154.145): grey smoke puffs and a yellow zap.
+struct OutletSprite: View {
+    let hit: ScreenHit
+
+    var body: some View {
+        let height = min(max(Tuning.outletSpriteHeightAt1m / Double(max(hit.distance, 0.5)),
+                             Tuning.outletSpriteMinHeight), Tuning.outletSpriteMaxHeight)
+        Image("outlet_smoke")
+            .resizable()
+            .scaledToFit()
+            .frame(width: height * 82 / 154.145, height: height)
+            .position(x: hit.point.x, y: hit.point.y)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}

@@ -14,8 +14,9 @@ enum VoiceLine: String {
     case m1FindFire     = "m1_find_fire"
     case m1FindSmoke    = "m1_find_smoke"
     case m1FireFound    = "m1_fire_found"
-    case m1FireMore     = "m1_fire_more"
     case m1SmokeFound   = "m1_smoke_found"
+    case m1FindOutlet   = "m1_find_outlet"
+    case m1OutletFound  = "m1_outlet_found"
     case m2Shout        = "m2_shout"
     case m2Louder       = "m2_louder"
     case m3StayLow      = "m3_stay_low"
@@ -43,15 +44,19 @@ enum VoiceLine: String {
         case .scanKitchen: return "Now point at the stove. Stay back!"
         case .scanKitchenHold: return "Hold still… scanning the kitchen."
         case .scanDone:    return "All done! Let’s practice in your home."
-        case .m1FindFire:  return "Move the iPad. Find all 3 fires! Put each one in the circle."   // Figma says one fire; changed for 3 flames, confirm
-        case .m1FindSmoke: return "Look up! Find the smoke on the ceiling."   // TODO: confirm wording with the designer
-        case .m1FireFound: return "You found all the fires!"                   // TODO: confirm wording with the designer
-        case .m1FireMore:  return "Found one! Keep looking for more fire."     // TODO: confirm wording with the designer
-        case .m1SmokeFound: return "Smoke found!"                              // TODO: confirm wording with the designer
-        case .m2Shout:     return "Shout “Fire!”"
+        // Fire signs, in this order: smoke on the ceiling, sparks at the plug, then the flame on the stove.
+        // The fire lines are the recorded ones (m1_find_fire.wav, m1_fire_found.wav). The smoke and plug lines are
+        // new scripts (docs/VOICE_SCRIPT.md) and use the iPad voice until they are recorded.
+        case .m1FindSmoke: return "Look up! Find the smoke on the ceiling. Put it in the circle."
+        case .m1SmokeFound: return "Smoke is a fire sign! Breathing smoke is dangerous."
+        case .m1FindOutlet: return "Now look at the wall. Find the smoke and sparks at the plug. Put them in the circle."
+        case .m1OutletFound: return "Sparks and smoke from a plug are a fire sign. Tell a grown-up."
+        case .m1FindFire:  return "The alarm is ringing. Move the iPad to look for the fire. Put the fire in the circle."
+        case .m1FireFound: return "You found the fire. Never go close to it."
+        case .m2Shout:     return "Now shout “Fire!” as loud as you can!"   // new script, see docs/VOICE_SCRIPT.md
         case .m2Louder:    return "Louder! Like someone is in the next room."   // from the PoC; confirm with the designer
-        case .m3StayLow:   return "Stay low. Follow the path to the door."
-        case .m3GreatJob:  return "Great job! Stay low and keep going."
+        case .m3StayLow:   return "Smoke goes up high. Stay low and follow the path to the door."
+        case .m3GreatJob:  return "Great job! Stay low and keep going!"
         // Voice mode lines: the child is crawling and cannot look at the screen. TODO: confirm wording with the designer.
         case .m3OneHand:   return "Hold the iPad with one hand. Use your other hand to crawl!"
         case .m3LowEnough: return "That’s low enough! Keep going. I’ll guide you."

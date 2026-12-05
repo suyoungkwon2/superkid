@@ -21,6 +21,7 @@ final class DemoAR: NSObject, ObservableObject {
     /// Where each flame is on screen (nil = off screen). One entry per flame (Tuning.fireHeights).
     @Published private(set) var fireHits: [ScreenHit?] = Array(repeating: nil, count: Tuning.fireHeights.count)
     @Published private(set) var smokeHit: ScreenHit?
+    @Published private(set) var outletHit: ScreenHit?   // the sparking plug
     /// How far the tablet is below the child's standing height, in meters (smoothed). 0 = standing straight.
     @Published private(set) var heightDrop = 0.0
     /// Where the front door is on screen (nil if behind or off screen), how far away it is on the floor
@@ -40,6 +41,7 @@ final class DemoAR: NSObject, ObservableObject {
     let isSimulated = !ARWorldTrackingConfiguration.isSupported
     @Published var simulatedFirePoint = CGPoint(x: 1064, y: 666)
     @Published var simulatedSmokePoint = CGPoint(x: 300, y: 260)
+    @Published var simulatedOutletPoint = CGPoint(x: 700, y: 520)
     @Published var simulatedDrop = 0.0          // Simulator: slider for how low the child is
     @Published var simulatedDoorDistance = 3.0  // Simulator: slider for how far the door is
 
@@ -47,6 +49,7 @@ final class DemoAR: NSObject, ObservableObject {
     private var lastTimestamp: TimeInterval?
     private var fireWorlds: [SIMD3<Float>] = []     // empty = not placed yet; otherwise one per flame
     private var smokeWorld: SIMD3<Float>?
+    private var outletWorld: SIMD3<Float>?
     private var doorWorld: SIMD3<Float>?
     private var standingY: Float?
     private var autoPlace = true        // false during the home scan: the child places the spots, not the fixed numbers
@@ -56,10 +59,11 @@ final class DemoAR: NSObject, ObservableObject {
     private let objectsRoot = AnchorEntity(world: .zero)
     private var fireEntities: [ModelEntity] = []
     private var smokeEntity: ModelEntity?
+    private var outletEntity: ModelEntity?
     private var doorEntity: ModelEntity?
     private var doorClosedMaterial: UnlitMaterial?
     private var doorOpenMaterial: UnlitMaterial?
-    private var wanted = (fire: false, smoke: false, door: false)
+    private var wanted = (fire: false, smoke: false, outlet: false, door: false)
 
     override init() {
         super.init()
@@ -74,6 +78,7 @@ final class DemoAR: NSObject, ObservableObject {
         guard timer == nil else { return }
         fireWorlds = []
         smokeWorld = nil
+        outletWorld = nil
         doorWorld = nil
         standingY = nil
         heightDrop = 0
@@ -109,6 +114,7 @@ final class DemoAR: NSObject, ObservableObject {
         isTracking = false
         fireHits = Array(repeating: nil, count: Tuning.fireHeights.count)
         smokeHit = nil
+        outletHit = nil
     }
 
     private func update() {
@@ -121,6 +127,7 @@ final class DemoAR: NSObject, ObservableObject {
             if CommandLine.arguments.contains("-simFireInRing") {
                 simulatedFirePoint = viewCenter
                 simulatedSmokePoint = viewCenter
+                simulatedOutletPoint = viewCenter
             }
             isTracking = true
             // The Simulator has no room: the three flames sit at fixed offsets from one draggable point.
@@ -130,6 +137,7 @@ final class DemoAR: NSObject, ObservableObject {
                                          y: simulatedFirePoint.y + offsets[i % offsets.count].height), distance: 2)
             }
             smokeHit = ScreenHit(point: simulatedSmokePoint, distance: 2)
+            outletHit = ScreenHit(point: simulatedOutletPoint, distance: 2)
             heightDrop = smoothed(heightDrop, toward: simulatedDrop, dt)
             doorHit = ScreenHit(point: CGPoint(x: 260, y: 470), distance: Float(simulatedDoorDistance))
             doorDistance = simulatedDoorDistance
@@ -142,6 +150,7 @@ final class DemoAR: NSObject, ObservableObject {
             if isTracking { isTracking = false }
             fireHits = Array(repeating: nil, count: Tuning.fireHeights.count)
             smokeHit = nil
+            outletHit = nil
             doorHit = nil
             // Keep the game ticking even when the camera is not tracking (for example on the 911 call
             // screen, where the camera is not shown). The microphone steps need these ticks.
@@ -172,6 +181,7 @@ final class DemoAR: NSObject, ObservableObject {
             i < fireWorlds.count ? screenHit(of: fireWorlds[i], cameraPosition: cameraPosition, camera: camera) : nil
         }
         smokeHit = screenHit(of: smokeWorld, cameraPosition: cameraPosition, camera: camera)
+        outletHit = screenHit(of: outletWorld, cameraPosition: cameraPosition, camera: camera)
         syncObjects(cameraPosition: cameraPosition)
         onFrame?(dt)
     }
@@ -184,6 +194,7 @@ final class DemoAR: NSObject, ObservableObject {
             fireWorlds = spreadFires(main: fire, viewer: position)
             // The smoke floats straight above the fire, up near the ceiling.
             smokeWorld = SIMD3(fire.x, position.y + Float(Tuning.smokeAboveCamera), fire.z)
+            outletWorld = outletPosition(stove: fire, viewer: position)
         }
         if doorWorld == nil { doorWorld = doorPosition(startingAt: camera) }
     }
@@ -191,10 +202,11 @@ final class DemoAR: NSObject, ObservableObject {
     // MARK: Virtual objects (fire, smoke, door)
 
     /// Which objects are shown right now. Called by the mission when the step changes.
-    func showObjects(fire: Bool, smoke: Bool, door: Bool) {
-        wanted = (fire, smoke, door)
+    func showObjects(fire: Bool, smoke: Bool, outlet: Bool, door: Bool) {
+        wanted = (fire, smoke, outlet, door)
         fireEntities.forEach { $0.isEnabled = fire }
         smokeEntity?.isEnabled = smoke
+        outletEntity?.isEnabled = outlet
         doorEntity?.isEnabled = door
     }
 
@@ -244,6 +256,13 @@ final class DemoAR: NSObject, ObservableObject {
         if let texture = renderedTexture(smokeArt, size: CGSize(width: smokeWidth, height: smokeHeight)) {
             smokeEntity = plane(width: 1.8, height: 1.8 * Float(smokeHeight / smokeWidth), texture: texture, name: "Smoke")
         }
+        // The sparking plug: Figma "Group 148" (82 x 154.145), drawn from the SVG in the asset catalog.
+        let outletSize = CGSize(width: 82 * 4, height: 154.145 * 4)
+        let outletArt = Image("outlet_smoke").resizable().scaledToFit()
+        if let texture = renderedTexture(outletArt, size: outletSize) {
+            let height = Tuning.outletHeight
+            outletEntity = plane(width: height * 82 / 154.145, height: height, texture: texture, name: "Plug")
+        }
         // The door art is 373 x 795.7 design points; the 606.3-point doorway stands for 2 m.
         let metersPerPoint = 2.0 / Float(ExitDoorArt.doorwayHeight)
         let doorSize = CGSize(width: ExitDoorArt.width, height: ExitDoorArt.height)
@@ -255,8 +274,8 @@ final class DemoAR: NSObject, ObservableObject {
             doorOpenMaterial = textured(open)
             doorEntity = door
         }
-        for entity in fireEntities + [smokeEntity, doorEntity].compactMap({ $0 }) { objectsRoot.addChild(entity) }
-        showObjects(fire: wanted.fire, smoke: wanted.smoke, door: wanted.door)
+        for entity in fireEntities + [smokeEntity, outletEntity, doorEntity].compactMap({ $0 }) { objectsRoot.addChild(entity) }
+        showObjects(fire: wanted.fire, smoke: wanted.smoke, outlet: wanted.outlet, door: wanted.door)
     }
 
     private func textured(_ texture: TextureResource) -> UnlitMaterial {
@@ -288,6 +307,7 @@ final class DemoAR: NSObject, ObservableObject {
         }
         for (entity, world) in zip(fireEntities, fireWorlds) { entity.position = world; faceTablet(entity) }
         if let smokeWorld, let smokeEntity { smokeEntity.position = smokeWorld; faceTablet(smokeEntity) }
+        if let outletWorld, let outletEntity { outletEntity.position = outletWorld; faceTablet(outletEntity) }
         if let doorWorld, let doorEntity {
             // The doorway's middle is on `doorWorld`; the picture's middle is a bit higher (the EXIT sign is on top).
             let lift = (Float(ExitDoorArt.doorwayCenterY) - Float(ExitDoorArt.height) / 2) * 2.0 / Float(ExitDoorArt.doorwayHeight)
@@ -366,6 +386,22 @@ final class DemoAR: NSObject, ObservableObject {
         return flames
     }
 
+    // The sparking plug: a ray goes out to the side of the stove (Tuning.outletSpread) and the picture hangs on the first real
+    // surface it hits (a wall, a counter), pulled a little toward the child. No surface: it hangs in the air at the stove's distance.
+    private func outletPosition(stove: SIMD3<Float>, viewer: SIMD3<Float>?) -> SIMD3<Float> {
+        guard let viewer else { return stove + SIMD3(-0.8, 0.3, 0) }
+        let flat = SIMD3<Float>(stove.x - viewer.x, 0, stove.z - viewer.z)
+        let forward = simd_length(flat) > 0.01 ? simd_normalize(flat) : SIMD3<Float>(0, 0, -1)
+        let yaw = Float(Tuning.outletSpread.yaw * .pi / 180), pitch = Float(Tuning.outletSpread.pitch * .pi / 180)
+        let sideways = SIMD3(forward.x * cos(yaw) - forward.z * sin(yaw), 0, forward.x * sin(yaw) + forward.z * cos(yaw))
+        let direction = simd_normalize(SIMD3(sideways.x * cos(pitch), sin(pitch), sideways.z * cos(pitch)))
+        if let hit = rayHit(from: viewer, direction: direction, alignment: .any),
+           (0.8...6.0).contains(simd_distance(hit, viewer)) {
+            return hit + SIMD3(0, Tuning.outletHeight / 2, 0) + SIMD3(-forward.x, 0, -forward.z) * Tuning.fireTowardChild
+        }
+        return viewer + direction * max(simd_distance(stove, viewer), 1.5)
+    }
+
     /// The child pointed at the stove. The flame goes there, and the smoke goes up to the real ceiling above it.
     func setFire(at hit: SIMD3<Float>) {
         let toChild = flatDirection(from: hit, toward: cameraPosition)
@@ -379,6 +415,7 @@ final class DemoAR: NSObject, ObservableObject {
             smokeY = ceiling.y - Tuning.smokeBelowCeiling
         }
         smokeWorld = SIMD3(flame.x, smokeY, flame.z)
+        outletWorld = outletPosition(stove: flame, viewer: cameraPosition)
     }
 
     /// The scan is over (or skipped). Anything the scan did not place goes to the fixed spots.

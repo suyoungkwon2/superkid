@@ -37,11 +37,20 @@ enum Tuning {
     static let fireSpriteMaxHeight = 180.0
     /// The child must find this many flames, so there is one height per flame (meters). The first flame is on the stove
     /// the child scanned; the others are spread around the kitchen. Different sizes on purpose: small ones are harder to spot.
-    static let fireHeights: [Float] = [0.26, 0.16, 0.21]
+    static let fireHeights: [Float] = [0.26]
     /// Where the other flames go, as turns from the stove direction seen from where the child scanned:
     /// `yaw` degrees to the right (negative = left), `pitch` degrees up (negative = down, so it lands on counters or the floor).
     /// A ray is shot that way and the flame sits on the first real surface it hits. Needs one entry per flame after the first.
     static let fireSpread: [(yaw: Double, pitch: Double)] = [(-42, -14), (38, -32)]
+    /// The sparking plug (Figma "Group 148"): the picture is this tall in meters. It sits on the first wall or counter that a ray
+    /// hits, `yaw` degrees to the side of the stove (negative = left) and `pitch` degrees up (negative = down). Change the yaw if
+    /// the plug ends up somewhere silly in your room.
+    static let outletHeight: Float = 0.5
+    static let outletSpread: (yaw: Double, pitch: Double) = (-45, -12)
+    /// The flat plug picture on the Simulator (points tall at 1 m, with a smallest and largest size).
+    static let outletSpriteHeightAt1m = 300.0
+    static let outletSpriteMinHeight = 140.0
+    static let outletSpriteMaxHeight = 320.0
     /// The smoke cloud floats above the fire, this many meters above the tablet's starting height.
     /// (Tablet at chest height ~1.1 m, ceiling ~2.4 m, so about 1.2 m. Raise it if the ceiling is higher.)
     static let smokeAboveCamera = 1.2

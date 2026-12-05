@@ -1,3 +1,4 @@
+> The current lines are in `VOICE_SCRIPT.md` (Dec 5). This file is the older list.
 # Voice lines to record (teacher)
 
 Source: Figma page "7.Demo" → section "Acting". Text is copied exactly from the frames.

@@ -9,7 +9,8 @@ final class DemoMission: ObservableObject {
         case safety      // M0 Check 4 things
         case scan        // A6 home scan: point at the front door, then at the stove, hold still
         case findSmoke   // M1a look up and keep the ceiling smoke in the circle until it fills
-        case findFire    // M1b keep the fire in the circle until it fills
+        case findOutlet  // M1b the plug with weak smoke and sparks
+        case findFire    // M1c keep the fire on the stove in the circle until it fills
         case shout       // M2 shout "Fire!" at the fire you found
         case low         // M3 stay low and walk to the door
         case success     // M4 the door opened: "You made it out!"
@@ -183,10 +184,11 @@ final class DemoMission: ObservableObject {
     // Which virtual objects the AR camera shows in each step.
     private func showARObjects() {
         switch step {
-        case .findSmoke: ar.showObjects(fire: false, smoke: true, door: false)
-        case .findFire, .shout: ar.showObjects(fire: true, smoke: true, door: false)
-        case .low: ar.showObjects(fire: false, smoke: false, door: true)
-        default: ar.showObjects(fire: false, smoke: false, door: false)
+        case .findSmoke: ar.showObjects(fire: false, smoke: true, outlet: false, door: false)
+        case .findOutlet: ar.showObjects(fire: false, smoke: true, outlet: true, door: false)
+        case .findFire, .shout: ar.showObjects(fire: true, smoke: true, outlet: true, door: false)
+        case .low: ar.showObjects(fire: false, smoke: false, outlet: false, door: true)
+        default: ar.showObjects(fire: false, smoke: false, outlet: false, door: false)
         }
     }
 
@@ -298,6 +300,10 @@ final class DemoMission: ObservableObject {
             finishScan()
         case .findSmoke:
             targetProgress = 0
+            step = .findOutlet
+            say(.m1FindOutlet)
+        case .findOutlet:
+            targetProgress = 0
             foundFires = []
             dwellIndex = nil
             step = .findFire
@@ -331,6 +337,7 @@ final class DemoMission: ObservableObject {
     private func tick(_ dt: Double) {
         switch step {
         case .findSmoke: dwell(on: ar.smokeHit, dt)
+        case .findOutlet: dwell(on: ar.outletHit, dt)
         case .findFire:  fireDwell(dt)
         case .scan:      scanTick(dt)
         case .shout:     shoutTick(dt)
@@ -354,10 +361,12 @@ final class DemoMission: ObservableObject {
         if targetProgress >= 1 { targetWasFound() }
     }
 
-    // Smoke found: show the "found!" ring for a moment, then the fire search starts.
+    // Smoke (or the plug) found: show the "found!" ring for a moment, then the next search starts:
+    // smoke -> plug -> stove fire.
     private func targetWasFound() {
+        let wasSmoke = step == .findSmoke
         targetFound = true
-        say(.m1SmokeFound)
+        say(wasSmoke ? .m1SmokeFound : .m1OutletFound)
         awardMarble()
         let g = generation
         Task {
@@ -367,8 +376,8 @@ final class DemoMission: ObservableObject {
             targetFound = false
             foundFires = []
             dwellIndex = nil
-            step = .findFire
-            say(.m1FindFire)
+            step = wasSmoke ? .findOutlet : .findFire
+            say(wasSmoke ? .m1FindOutlet : .m1FindFire)
         }
     }
 
@@ -396,7 +405,7 @@ final class DemoMission: ObservableObject {
         lastFoundFire = index
         targetFound = true
         let allFound = foundFires.count >= Tuning.fireHeights.count
-        say(allFound ? .m1FireFound : .m1FireMore)
+        if allFound { say(.m1FireFound) }
         if allFound { awardMarble() }
         let g = generation
         Task {
