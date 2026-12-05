@@ -5,7 +5,7 @@ with the file name in the first column (`.wav` or `.m4a`, same format for all).
 The bubble text in `SuperKid/Config/VoiceLines.swift` is the same as the lines below, word for word.
 If a recorded line says something different, tell Claude and the bubble text will be changed to match.
 Tone: calm, warm, slow, like a kind teacher. Never scary. Each line is 2 to 6 seconds.
-Until a file exists, the iPad's built-in voice reads the line.
+Recorded Dec 5 as Voice_Mel_3.wav (AI Studio): all 20 lines below except section 0 are in the app. The home scan uses the iPad voice.
 
 ## 0. Home scan (optional: team members do it once, not shown in the demo, iPad voice is fine)
 
