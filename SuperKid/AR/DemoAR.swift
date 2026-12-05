@@ -50,6 +50,7 @@ final class DemoAR: NSObject, ObservableObject {
     private var fireWorlds: [SIMD3<Float>] = []     // empty = not placed yet; otherwise one per flame
     private var smokeWorld: SIMD3<Float>?
     private var outletWorld: SIMD3<Float>?
+    private var outletYaw: Float?          // turn (around the up axis) that makes the plug lie flat on its wall; nil = face the tablet
     private var doorWorld: SIMD3<Float>?
     private var standingY: Float?
     private var autoPlace = true        // false during the home scan: the child places the spots, not the fixed numbers
@@ -79,6 +80,7 @@ final class DemoAR: NSObject, ObservableObject {
         fireWorlds = []
         smokeWorld = nil
         outletWorld = nil
+        outletYaw = nil
         doorWorld = nil
         standingY = nil
         heightDrop = 0
@@ -307,7 +309,11 @@ final class DemoAR: NSObject, ObservableObject {
         }
         for (entity, world) in zip(fireEntities, fireWorlds) { entity.position = world; faceTablet(entity) }
         if let smokeWorld, let smokeEntity { smokeEntity.position = smokeWorld; faceTablet(smokeEntity) }
-        if let outletWorld, let outletEntity { outletEntity.position = outletWorld; faceTablet(outletEntity) }
+        if let outletWorld, let outletEntity {
+            outletEntity.position = outletWorld
+            // On a real wall the plug lies flat against it; with no wall found it just faces the tablet.
+            if let outletYaw { outletEntity.orientation = simd_quatf(angle: outletYaw, axis: [0, 1, 0]) } else { faceTablet(outletEntity) }
+        }
         if let doorWorld, let doorEntity {
             // The doorway's middle is on `doorWorld`; the picture's middle is a bit higher (the EXIT sign is on top).
             let lift = (Float(ExitDoorArt.doorwayCenterY) - Float(ExitDoorArt.height) / 2) * 2.0 / Float(ExitDoorArt.doorwayHeight)
@@ -332,6 +338,15 @@ final class DemoAR: NSObject, ObservableObject {
         guard let hit = view.session.raycast(query).first else { return nil }
         let t = hit.worldTransform.columns.3
         return SIMD3(t.x, t.y, t.z)
+    }
+
+    /// Like `rayHit`, but also gives the direction the hit surface faces (its normal).
+    private func rayHitWithNormal(from origin: SIMD3<Float>, direction: SIMD3<Float>, alignment: ARRaycastQuery.TargetAlignment) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
+        let query = ARRaycastQuery(origin: origin, direction: direction, allowing: .estimatedPlane, alignment: alignment)
+        guard let hit = view.session.raycast(query).first else { return nil }
+        let t = hit.worldTransform
+        // For a plane hit the transform's y axis is the surface normal.
+        return (SIMD3(t.columns.3.x, t.columns.3.y, t.columns.3.z), SIMD3(t.columns.1.x, t.columns.1.y, t.columns.1.z))
     }
 
     private var cameraPosition: SIMD3<Float>? {
@@ -386,20 +401,38 @@ final class DemoAR: NSObject, ObservableObject {
         return flames
     }
 
-    // The sparking plug: a ray goes out to the side of the stove (Tuning.outletSpread) and the picture hangs on the first real
-    // surface it hits (a wall, a counter), pulled a little toward the child. No surface: it hangs in the air at the stove's distance.
+    // The sparking plug must sit ON A WALL. From where the child stands, level rays (at plug height, a bit above the stove)
+    // are shot to the side of the stove, starting at Tuning.outletSpread.yaw and then fanning out to both sides, and the first
+    // real vertical wall they hit gets the plug. The plug lies flat against that wall, 2 cm in front of it.
+    // If no wall is found at all, it hangs in the air at the stove's distance (and the child can still find it).
     private func outletPosition(stove: SIMD3<Float>, viewer: SIMD3<Float>?) -> SIMD3<Float> {
+        outletYaw = nil
         guard let viewer else { return stove + SIMD3(-0.8, 0.3, 0) }
         let flat = SIMD3<Float>(stove.x - viewer.x, 0, stove.z - viewer.z)
         let forward = simd_length(flat) > 0.01 ? simd_normalize(flat) : SIMD3<Float>(0, 0, -1)
-        let yaw = Float(Tuning.outletSpread.yaw * .pi / 180), pitch = Float(Tuning.outletSpread.pitch * .pi / 180)
-        let sideways = SIMD3(forward.x * cos(yaw) - forward.z * sin(yaw), 0, forward.x * sin(yaw) + forward.z * cos(yaw))
-        let direction = simd_normalize(SIMD3(sideways.x * cos(pitch), sin(pitch), sideways.z * cos(pitch)))
-        if let hit = rayHit(from: viewer, direction: direction, alignment: .any),
-           (0.8...6.0).contains(simd_distance(hit, viewer)) {
-            return hit + SIMD3(0, Tuning.outletHeight / 2, 0) + SIMD3(-forward.x, 0, -forward.z) * Tuning.fireTowardChild
+        let plugY = stove.y + Tuning.outletAboveStove
+        let origin = SIMD3<Float>(viewer.x, plugY, viewer.z)
+        let first = Tuning.outletSpread.yaw
+        // Try the wanted direction first, then 15, 30, ... degrees to either side of it.
+        var turns: [Double] = [0]
+        for step in 1...8 {
+            turns.append(Double(step) * 15)
+            turns.append(Double(step) * -15)
         }
-        return viewer + direction * max(simd_distance(stove, viewer), 1.5)
+        for turn in turns {
+            let yaw = Float((first + turn) * .pi / 180)
+            let direction = SIMD3(forward.x * cos(yaw) - forward.z * sin(yaw), 0, forward.x * sin(yaw) + forward.z * cos(yaw))
+            guard let wall = rayHitWithNormal(from: origin, direction: direction, alignment: .vertical),
+                  (0.8...6.0).contains(simd_distance(wall.point, origin)),
+                  abs(wall.normal.y) < 0.3 else { continue }
+            var normal = simd_normalize(SIMD3(wall.normal.x, 0, wall.normal.z))
+            if simd_dot(normal, viewer - wall.point) < 0 { normal = -normal }   // the plug faces into the room
+            outletYaw = atan2(normal.x, normal.z)
+            return wall.point + normal * 0.02 + SIMD3(0, 0, 0)
+        }
+        let yaw = Float(first * .pi / 180)
+        let direction = SIMD3(forward.x * cos(yaw) - forward.z * sin(yaw), 0, forward.x * sin(yaw) + forward.z * cos(yaw))
+        return origin + direction * max(simd_distance(stove, viewer), 1.5)
     }
 
     /// The child pointed at the stove. The flame goes there, and the smoke goes up to the real ceiling above it.

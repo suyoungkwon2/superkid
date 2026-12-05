@@ -46,7 +46,9 @@ enum Tuning {
     /// hits, `yaw` degrees to the side of the stove (negative = left) and `pitch` degrees up (negative = down). Change the yaw if
     /// the plug ends up somewhere silly in your room.
     static let outletHeight: Float = 0.5
-    static let outletSpread: (yaw: Double, pitch: Double) = (-45, -12)
+    static let outletSpread: (yaw: Double, pitch: Double) = (-45, -12)   // pitch is no longer used: the plug is placed by level rays on a wall
+    /// The middle of the plug is this many meters above the stove flame (about the height of real wall sockets above a counter).
+    static let outletAboveStove: Float = 0.15
     /// The flat plug picture on the Simulator (points tall at 1 m, with a smallest and largest size).
     static let outletSpriteHeightAt1m = 300.0
     static let outletSpriteMinHeight = 140.0
