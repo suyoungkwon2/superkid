@@ -11,6 +11,7 @@ enum VoiceLine: String {
     case scanKitchen    = "scan_kitchen"
     case scanKitchenHold = "scan_kitchen_hold"
     case scanDone       = "scan_done"
+    case scanReady      = "scan_ready"
     case m1FindFire     = "m1_find_fire"
     case m1FindSmoke    = "m1_find_smoke"
     case m1FireFound    = "m1_fire_found"
@@ -44,6 +45,7 @@ enum VoiceLine: String {
         case .scanKitchen: return "Now point at the stove. Stay back!"
         case .scanKitchenHold: return "Hold still… scanning the kitchen."
         case .scanDone:    return "All done! Let’s practice in your home."
+        case .scanReady:   return "Great job! Now let’s practice in your home."   // Figma A7 "Your home is ready!"
         // Fire signs, in this order: smoke on the ceiling, sparks at the plug, then the flame on the stove.
         // The fire lines are the recorded ones (m1_find_fire.wav, m1_fire_found.wav). The smoke and plug lines are
         // new scripts (docs/VOICE_SCRIPT.md) and use the iPad voice until they are recorded.

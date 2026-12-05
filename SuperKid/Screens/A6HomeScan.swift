@@ -131,7 +131,7 @@ struct A6HomeScan: View {
             HStack(spacing: 16) {
                 SecondaryPillButton(title: "Scan again") { mission.scanAgain() }
                 if isDone {
-                    PillButton(title: "Done") { mission.finishScan() }
+                    PillButton(title: "Done") { mission.completeScan() }
                 } else {
                     PillButton(title: "Next") { mission.nextScanTarget() }
                 }

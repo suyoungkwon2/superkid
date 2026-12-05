@@ -8,6 +8,8 @@ final class DemoMission: ObservableObject {
     enum Step {
         case safety      // M0 Check 4 things
         case scan        // A6 home scan: point at the front door, then at the stove, hold still
+        case scanBuilding // A7 "Building your home…" (the house is modeled, for show)
+        case scanReady   // A7 "Your home is ready!" then "Let's play"
         case findSmoke   // M1a look up and keep the ceiling smoke in the circle until it fills
         case findOutlet  // M1b the plug with weak smoke and sparks
         case findFire    // M1c keep the fire on the stove in the circle until it fills
@@ -113,6 +115,8 @@ final class DemoMission: ObservableObject {
             ar.finishScan()   // the shortcuts skip the home scan: fixed spots
             confirmSafety()
         }
+        // `-startAtScanBuild` shows "Building your home…" and then "Your home is ready!" (Simulator preview).
+        if arguments.contains("-startAtScanBuild") { completeScan() }
         if arguments.contains("-startAtShout") {
             step = .shout
             foundFires = Set(Tuning.fireHeights.indices)
@@ -251,6 +255,27 @@ final class DemoMission: ObservableObject {
         step = .safety
     }
 
+    // DONE (after the stove): the scan is saved, then "Building your home…" plays for a few seconds
+    // and "Your home is ready!" follows. "Let's play" goes on to the safety check.
+    func completeScan() {
+        ar.finishScan()
+        scanState = .ready
+        checked = []
+        step = .scanBuilding
+        let g = generation
+        Task {
+            try? await Task.sleep(for: .seconds(Tuning.buildSeconds))
+            guard g == generation, step == .scanBuilding else { return }
+            step = .scanReady
+            say(.scanReady)
+        }
+    }
+
+    func startAfterScan() {
+        guard step == .scanReady else { return }
+        step = .safety
+    }
+
     private func scanTick(_ dt: Double) {
         guard scanState == .scanning else { return }
         if ar.isSimulated {
@@ -300,6 +325,11 @@ final class DemoMission: ObservableObject {
             confirmSafety()
         case .scan:
             finishScan()
+        case .scanBuilding:
+            step = .scanReady
+            say(.scanReady)
+        case .scanReady:
+            startAfterScan()
         case .findSmoke:
             targetProgress = 0
             step = .findOutlet

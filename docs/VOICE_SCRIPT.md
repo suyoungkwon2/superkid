@@ -17,6 +17,7 @@ Recorded Dec 5 as Voice_Mel_3.wav (AI Studio): all 20 lines below except section
 | `scan_kitchen` | Point at the stove | Now point at the stove. Stay back! |
 | `scan_kitchen_hold` | Scanning the stove | Hold still… scanning the kitchen. |
 | `scan_done` | Scan finished | All done! Let's practice in your home. |
+| `scan_ready` | "Your home is ready!" screen (after the scan) | Great job! Now let's practice in your home. |
 
 ## 1. Safety check (the demo starts here)
 

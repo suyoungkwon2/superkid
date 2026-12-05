@@ -167,6 +167,8 @@ enum Tuning {
     static let useHomeScan = true
     /// Hold the tablet steady on the target this long (seconds) to save it.
     static let scanSeconds = 2.5
+    /// "Building your home…" is only for show: the screen stays this long (seconds) before "Your home is ready!".
+    static let buildSeconds = 5.0
     /// If the tablet loses the target for longer than this (seconds), the progress bar starts to empty.
     static let scanGraceSeconds = 0.4
     /// If the aimed spot moves more than this (meters) during a scan, the scan starts over ("hold still").

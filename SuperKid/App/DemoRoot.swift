@@ -36,6 +36,10 @@ struct DemoRoot: View {
             M0SafetyCheck(mission: mission)
         case .scan:
             A6HomeScan(mission: mission, ar: mission.ar)
+        case .scanBuilding:
+            A7Building(mission: mission)
+        case .scanReady:
+            A7Ready(mission: mission)
         case .findFire, .findOutlet, .findSmoke:
             M1FindFire(mission: mission, ar: mission.ar)
         case .shout:
