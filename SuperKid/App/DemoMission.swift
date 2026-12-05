@@ -367,7 +367,7 @@ final class DemoMission: ObservableObject {
         let wasSmoke = step == .findSmoke
         targetFound = true
         say(wasSmoke ? .m1SmokeFound : .m1OutletFound)
-        awardMarble()
+        // No marble here: the marble for step 1 comes when the stove fire is found (one marble per step, as in Figma).
         let g = generation
         Task {
             try? await Task.sleep(for: .seconds(Tuning.foundBannerSeconds))
@@ -480,7 +480,7 @@ final class DemoMission: ObservableObject {
         warnIn = 1.5
         ar.setDoorOpen(false)
         step = .low
-        sayLow(.m3OneHand)   // first the "hold the iPad with one hand" card; the walk starts when the child taps Got it
+        sayLow(.m3TwoWays)   // first the "2 ways to stay low" card; the walk starts when the child taps Got it
     }
 
     // The child tapped "Got it": the walk begins.

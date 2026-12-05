@@ -21,7 +21,7 @@ enum VoiceLine: String {
     case m2Louder       = "m2_louder"
     case m3StayLow      = "m3_stay_low"
     case m3GreatJob     = "m3_great_job"
-    case m3OneHand      = "m3_one_hand"
+    case m3TwoWays      = "m3_two_ways"
     case m3LowEnough    = "m3_low_enough"
     case m3Lower        = "m3_lower"
     case m3AlmostThere  = "m3_almost_there"
@@ -57,9 +57,9 @@ enum VoiceLine: String {
         case .m2Louder:    return "Louder! Like someone is in the next room."   // from the PoC; confirm with the designer
         case .m3StayLow:   return "Smoke goes up high. Stay low and follow the path to the door."
         case .m3GreatJob:  return "Great job! Stay low and keep going!"
-        // Voice mode lines: the child is crawling and cannot look at the screen. TODO: confirm wording with the designer.
-        case .m3OneHand:   return "Hold the iPad with one hand. Use your other hand to crawl!"
-        case .m3LowEnough: return "That’s low enough! Keep going. I’ll guide you."
+        // The "2 ways to stay low" card and the voice mode lines (Figma frames 1123:2810, 1103:2500, 1103:2659).
+        case .m3TwoWays:   return "Look and hold the iPad,\nor tuck it in and listen to the directions!"
+        case .m3LowEnough: return "That’s low enough! Keep going.\nI’ll guide you."
         case .m3Lower:     return "Lower! Get a little lower."
         case .m3AlmostThere: return "Almost there! Keep crawling."
         case .m3TurnLeft:  return "Turn a little to the left."

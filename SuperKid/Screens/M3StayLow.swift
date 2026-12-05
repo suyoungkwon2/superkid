@@ -25,10 +25,11 @@ struct M3StayLow: View {
             SmokeBand(cover: cover)
 
             // Voice mode: the child is crawling and not looking, so the screen goes dark and calm.
+            // Figma frames 1103:2500 / 1103:2659: dark screen 78%, ear icon, "Listen to the teacher".
             if mission.voiceMode {
                 Color.black.opacity(0.78).ignoresSafeArea().transition(.opacity)
                 VStack(spacing: 16) {
-                    Image(systemName: "ear.fill").font(.system(size: 96))
+                    EarIcon()
                     Text("Listen to the teacher").font(Theme.Fonts.title)
                 }
                 .foregroundStyle(.white)
@@ -52,11 +53,12 @@ struct M3StayLow: View {
                     let line = mission.lowLine
                     let isPraise = line == .m3GreatJob || line == .m3LowEnough || line == .m3AlmostThere
                     TeacherBubble(
-                        teacherImage: isPraise ? "teacher_good" : "teacher_try",
+                        teacherImage: mission.lowBriefing ? "teacher_look" : isPraise ? "teacher_good" : "teacher_try",
                         text: line.text,
+                        hugsText: true,
                         replay: { mission.say(line) }
                     )
-                    .frame(maxWidth: 800)
+                    .frame(maxWidth: 827, alignment: .leading)
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, Theme.Layout.edge)
@@ -68,29 +70,46 @@ struct M3StayLow: View {
         .ignoresSafeArea()
     }
 
-    // Shown before the walk starts: hold the iPad with one hand, so the other hand is free to crawl.
+    // Shown before the walk starts: "2 ways to stay low" (Figma frame 1123:2810).
+    // Way 1 = look at the screen and hold the iPad. Way 2 = tuck the iPad in and listen (voice mode).
     private var briefing: some View {
         ZStack {
             Color.black.opacity(0.55).ignoresSafeArea()
-            VStack(spacing: 24) {
-                HStack(spacing: 28) {
-                    Image(systemName: "ipad.landscape").font(.system(size: 90))
-                    Image(systemName: "hand.raised.fill").font(.system(size: 90))
+            VStack(spacing: 23) {
+                VStack(spacing: 4) {
+                    Text("2 ways to stay low").font(Theme.Fonts.title)
+                    Text("Choose either one!").font(Theme.Fonts.bodyStrong)
                 }
-                .foregroundStyle(Theme.Colors.primary)
-                Text("Hold the iPad with ONE hand")
-                    .font(Theme.Fonts.title)
-                Text("Use your other hand to crawl!")
-                    .font(Theme.Fonts.bodyStrong)
-                PillButton(title: "Got it") { mission.startWalking() }
-                    .padding(.top, 8)
+                HStack(spacing: 16) {
+                    wayTile(chip: "WAY 1", image: "way_look_hold", imageSize: CGSize(width: 147.76, height: 160), label: "Look & hold")
+                    wayTile(chip: "WAY 2", image: "way_sound_tuck", imageSize: CGSize(width: 214, height: 143), label: "Sound & tuck")
+                }
+                PillButton(title: "Got it", compact: true) { mission.startWalking() }
             }
             .foregroundStyle(Theme.Colors.textPrimary)
-            .padding(.horizontal, 60)
-            .padding(.vertical, 44)
-            .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: Theme.Layout.bubbleRadius))
-            .padding(.bottom, 150)   // keeps clear of the teacher's bubble at the bottom
+            .padding(.top, 30).padding(.bottom, 36).padding(.horizontal, 44)
+            .frame(width: 659)
+            .background(Theme.Colors.surface, in: RoundedRectangle(cornerRadius: 32))
+            .offset(y: -15.6)   // Figma puts the card a little above the middle, clear of the bubble at the bottom
         }
+    }
+
+    private func wayTile(chip: String, image: String, imageSize: CGSize, label: String) -> some View {
+        VStack(spacing: 8) {
+            Text(chip)
+                .font(.custom("Nunito-Black", size: 16))
+                .foregroundStyle(.white)
+                .padding(.horizontal, 14).padding(.vertical, 4)
+                .background(Color(hex: 0x2F7BF6), in: RoundedRectangle(cornerRadius: 14))   // Figma: chip blue
+            Image(image)
+                .resizable().scaledToFit()
+                .frame(width: imageSize.width, height: imageSize.height)
+                .frame(width: 240, height: 160, alignment: .bottom)
+                .accessibilityHidden(true)
+            Text(label).font(.custom("Nunito-Black", size: 20))
+        }
+        .padding(.top, 14).padding(.bottom, 16).padding(.horizontal, 16)
+        .background(Color(hex: 0xEAF2FF), in: RoundedRectangle(cornerRadius: 24))   // Figma: tile light blue
     }
 
     // Simulator only: there is no tablet to lower, so sliders stand in for it.
@@ -106,5 +125,19 @@ struct M3StayLow: View {
         .background(.white.opacity(0.8), in: RoundedRectangle(cornerRadius: 16))
         .frame(maxWidth: .infinity, alignment: .trailing)
         .padding(.trailing, 130)
+    }
+}
+
+// The ear icon of the voice mode (Figma "Icon_Ear", 98 x 98): a white circle with a blue ear.
+struct EarIcon: View {
+    var body: some View {
+        ZStack {
+            Image("ear_circle").resizable().frame(width: 98, height: 98)
+            // The ear picture is 42.48 x 58.80; Figma puts its middle at (51.35, 47.3) inside the circle.
+            Image("ear_glyph").resizable().frame(width: 42.48, height: 58.80)
+                .position(x: 51.35, y: 47.3)
+        }
+        .frame(width: 98, height: 98)
+        .accessibilityHidden(true)
     }
 }

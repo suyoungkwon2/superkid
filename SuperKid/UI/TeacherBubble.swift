@@ -6,6 +6,8 @@ struct TeacherBubble<Trailing: View>: View {
     let teacherImage: String
     let text: String
     let replay: () -> Void
+    /// true = the bubble is only as wide as its text (up to the width the screen gives it), like the M3 and M4 frames.
+    var hugsText = false
     @ViewBuilder var trailing: () -> Trailing
 
     var body: some View {
@@ -22,7 +24,7 @@ struct TeacherBubble<Trailing: View>: View {
                         .font(Theme.Fonts.bodyStrong)
                         .foregroundStyle(Theme.Colors.textPrimary)
                         .lineSpacing(4)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .frame(maxWidth: hugsText ? nil : .infinity, alignment: .leading)
                     ReplayVoiceButton(action: replay)
                 }
                 .padding(.leading, 24)
@@ -36,8 +38,8 @@ struct TeacherBubble<Trailing: View>: View {
 }
 
 extension TeacherBubble where Trailing == EmptyView {
-    init(teacherImage: String, text: String, replay: @escaping () -> Void) {
-        self.init(teacherImage: teacherImage, text: text, replay: replay) { EmptyView() }
+    init(teacherImage: String, text: String, hugsText: Bool = false, replay: @escaping () -> Void) {
+        self.init(teacherImage: teacherImage, text: text, replay: replay, hugsText: hugsText) { EmptyView() }
     }
 }
 

@@ -6,14 +6,16 @@ import SwiftUI
 struct PillButton: View {
     let title: String
     var isEnabled = true
+    /// The usual button is 300 x 84. The "Got it" button inside a card is smaller (Figma: 235 x 66, text 20).
+    var compact = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title.uppercased())
-                .font(Theme.Fonts.button)
+                .font(compact ? .custom("Nunito-Black", size: 20) : Theme.Fonts.button)
                 .foregroundStyle(isEnabled ? Theme.Colors.textOnAction : Theme.Colors.disabledText)
-                .frame(width: Theme.Layout.buttonWidth, height: Theme.Layout.buttonHeight)
+                .frame(width: compact ? 235 : Theme.Layout.buttonWidth, height: compact ? 66 : Theme.Layout.buttonHeight)
         }
         .buttonStyle(PillButtonStyle(isEnabled: isEnabled))
         .disabled(!isEnabled)

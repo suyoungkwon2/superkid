@@ -44,7 +44,7 @@ Tone: calm, warm, slow, like a kind teacher. Never scary. About 2 to 5 seconds e
 
 | File | When | Line |
 |---|---|---|
-| `m3_one_hand` | Card before the walk | Hold the iPad with one hand. Use your other hand to crawl! |
+| `m3_two_ways` | Card "2 ways to stay low" before the walk | Look and hold the iPad, or tuck it in and listen to the directions! |
 | `m3_low_enough` | Child bends very low | That's low enough! Keep going. I'll guide you. |
 | `m3_lower` | Child rises a bit | Lower! Get a little lower. |
 
