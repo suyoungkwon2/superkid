@@ -87,10 +87,14 @@ final class MissionAudio: NSObject, ObservableObject, AVSpeechSynthesizerDelegat
     func stopListening() {
         if let engine {
             recordingID = nil
-            engine.inputNode.removeTap(onBus: 0)
+            // Order matters: stop the microphone first, then remove the tap. Removing the tap while the
+            // microphone was still running crashed the audio thread once (crash log Dec 5).
             engine.stop()
+            engine.inputNode.removeTap(onBus: 0)
+            engine.reset()
             self.engine = nil
-            deactivateSession()
+            // The session is not switched off here: the teacher's voice starts right after the shout,
+            // and switching the session off and on again in the same moment is what upsets the audio system.
         }
         isListening = false
         level = -100

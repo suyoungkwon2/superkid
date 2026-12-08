@@ -38,14 +38,15 @@ enum VoiceLine: String {
     var text: String {
         switch self {
         case .m0Intro:     return "Let’s check your space first. Remember, the fire is not real."
-        // Home scan lines. The door lines are from Figma A6; the kitchen and done lines are my wording. TODO: confirm with the designer.
-        case .scanDoor:    return "Point at the front door."
-        case .scanDoorHold: return "Hold still… scanning the front door."
-        case .scanDoorSaved: return "Front door saved! Next, the kitchen."
-        case .scanKitchen: return "Now point at the stove. Stay back!"
-        case .scanKitchenHold: return "Hold still… scanning the kitchen."
-        case .scanDone:    return "All done! Let’s practice in your home."
-        case .scanReady:   return "Great job! Now let’s practice in your home."   // Figma A7 "Your home is ready!"
+        // Home scan lines. There is no recording for these words, so each file is cut from phrases the
+        // teacher already said in Voice_Mel_3.wav (same voice as the rest). The text matches the audio exactly.
+        case .scanDoor:    return "Move the iPad to look for the door. Put it in the circle."
+        case .scanDoorHold: return "Look and hold the iPad."
+        case .scanDoorSaved: return "Great job! Keep going."
+        case .scanKitchen: return "Move the iPad to look for the fire. Never go close to it."
+        case .scanKitchenHold: return "Look and hold the iPad."
+        case .scanDone:    return "Great job!"
+        case .scanReady:   return "Great job! Remember, the fire is not real."   // Figma A7 "Your home is ready!"
         // Fire signs, in this order: smoke on the ceiling, sparks at the plug, then the flame on the stove.
         // The fire lines are the recorded ones (m1_find_fire.wav, m1_fire_found.wav). The smoke and plug lines are
         // new scripts (docs/VOICE_SCRIPT.md) and use the iPad voice until they are recorded.

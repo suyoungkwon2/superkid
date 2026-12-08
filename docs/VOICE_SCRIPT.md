@@ -5,19 +5,21 @@ with the file name in the first column (`.wav` or `.m4a`, same format for all).
 The bubble text in `SuperKid/Config/VoiceLines.swift` is the same as the lines below, word for word.
 If a recorded line says something different, tell Claude and the bubble text will be changed to match.
 Tone: calm, warm, slow, like a kind teacher. Never scary. Each line is 2 to 6 seconds.
-Recorded Dec 5 as Voice_Mel_3.wav (AI Studio): all 20 lines below except section 0 are in the app. The home scan uses the iPad voice.
+Recorded Dec 5 as Voice_Mel_3.wav (AI Studio): all lines below are in the app (section 0 is cut from the same recording).
 
-## 0. Home scan (optional: team members do it once, not shown in the demo, iPad voice is fine)
+## 0. Home scan (team members do it once before the demo)
+
+No separate recording. Each file is cut from phrases already in Voice_Mel_3.wav (Dec 8), so the scan uses the same voice.
 
 | File | When | Line |
 |---|---|---|
-| `scan_door` | Point at the front door | Point at the front door. |
-| `scan_door_hold` | Scanning the door | Hold still… scanning the front door. |
-| `scan_door_saved` | Door saved | Front door saved! Next, the kitchen. |
-| `scan_kitchen` | Point at the stove | Now point at the stove. Stay back! |
-| `scan_kitchen_hold` | Scanning the stove | Hold still… scanning the kitchen. |
-| `scan_done` | Scan finished | All done! Let's practice in your home. |
-| `scan_ready` | "Your home is ready!" screen (after the scan) | Great job! Now let's practice in your home. |
+| `scan_door` | Point at the front door | Move the iPad to look for the door. Put it in the circle. |
+| `scan_door_hold` | Scanning the door | Look and hold the iPad. |
+| `scan_door_saved` | Door saved | Great job! Keep going. |
+| `scan_kitchen` | Point at the stove | Move the iPad to look for the fire. Never go close to it. |
+| `scan_kitchen_hold` | Scanning the stove | Look and hold the iPad. |
+| `scan_done` | Scan finished | Great job! |
+| `scan_ready` | "Your home is ready!" screen (after the scan) | Great job! Remember, the fire is not real. |
 
 ## 1. Safety check (the demo starts here)
 

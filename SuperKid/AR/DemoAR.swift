@@ -69,6 +69,9 @@ final class DemoAR: NSObject, ObservableObject {
     override init() {
         super.init()
         view.renderOptions.insert(.disableMotionBlur)
+        // Our AR objects are flat pictures and need no shadows. RealityKit's shadow pass
+        // (MeshShadowGenerateMipmap) crashed the app on the iPad (crash logs Dec 5 and Dec 8), so it is turned off.
+        view.renderOptions.insert(.disableGroundingShadows)
         // Simulator only: `-simDrop 0.4` starts with the child already crouched 0.4 m.
         simulatedDrop = UserDefaults.standard.double(forKey: "simDrop")
         // `-simDoor 1.0` starts with the door 1.0 m away.
