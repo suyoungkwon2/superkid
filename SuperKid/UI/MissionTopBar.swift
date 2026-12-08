@@ -1,21 +1,34 @@
 import SwiftUI
 
 // The bar across the top of every AR screen (Figma "Top bar · Mission · Step N").
-// Left: Pause. Middle: four step markers. Right: marble counter. No background.
+// Left: Home. Middle: four step markers. Right: marble counter. No background.
 struct MissionTopBar: View {
     /// Which step is active, 0 to 3. Earlier steps show a check mark.
     let currentStep: Int
-    var pause: () -> Void = {}
+    @EnvironmentObject private var mission: DemoMission
+    @State private var askingHome = false
 
     var body: some View {
         HStack(spacing: 12) {
-            Button(action: pause) {
-                Text("Pause")
-                    .font(.custom("Nunito-ExtraBold", size: 17))
-                    .foregroundStyle(Theme.Colors.textPrimary)
-                    .padding(.horizontal, 20)
-                    .frame(height: 64)
-                    .background(Theme.Colors.surface, in: Capsule())
+            // Home = the safety check screen (after the scan). It asks first, so a child cannot tap it by accident.
+            // The home scan is kept, so the game can start again right away.
+            Button { askingHome = true } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "house.fill")
+                        .font(.system(size: 20, weight: .bold))
+                    Text("Home")
+                        .font(.custom("Nunito-ExtraBold", size: 17))
+                }
+                .foregroundStyle(Theme.Colors.textPrimary)
+                .padding(.horizontal, 20)
+                .frame(height: 64)
+                .background(Theme.Colors.surface, in: Capsule())
+            }
+            .alert("Go back home?", isPresented: $askingHome) {
+                Button("Keep playing", role: .cancel) {}
+                Button("Go home") { mission.restart() }
+            } message: {
+                Text("The game will start again from the safety check.")
             }
             Spacer().frame(width: 8)
             StepTracker(current: currentStep)
