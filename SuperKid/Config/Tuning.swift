@@ -49,6 +49,8 @@ enum Tuning {
     static let outletSpread: (yaw: Double, pitch: Double) = (-45, -12)   // pitch is no longer used: the plug is placed by level rays on a wall
     /// The middle of the plug is this many meters above the stove flame (about the height of real wall sockets above a counter).
     static let outletAboveStove: Float = 0.15
+    /// If no wall was found for the plug yet, look again this often (seconds) while the plug is off screen.
+    static let outletRetrySeconds = 0.5
     /// The flat plug picture on the Simulator (points tall at 1 m, with a smallest and largest size).
     static let outletSpriteHeightAt1m = 300.0
     static let outletSpriteMinHeight = 140.0
@@ -97,15 +99,21 @@ enum Tuning {
     static let voiceSlipSeconds = 1.5
     /// Least time (seconds) between two coaching lines, so the teacher does not talk over herself.
     static let voiceCoachGap = 4.0
-    /// "Almost there!" is said once when the door is this close (meters).
+    // M3 door directions. The teacher tells the child where the front door is, from where they stand right now
+    // ("The door is on your left", "...behind you", "...straight ahead"). Works with and without voice mode.
+    /// false = no direction lines (only the green arrow on screen).
+    static let doorDirectionCoach = true
+    /// The door counts as "straight ahead" within this many degrees of where the tablet points, and as "behind you"
+    /// beyond `doorBehindDegrees`. In between it is "on your left / right".
+    static let doorAheadDegrees = 30.0
+    static let doorBehindDegrees = 120.0
+    /// The direction must stay the same this long (seconds) before the teacher says it, so a quick turn does not count.
+    static let doorDirectionHold = 1.0
+    /// If the direction has not changed, the teacher says it again after this many seconds.
+    static let doorDirectionRepeat = 10.0
+    /// "Almost there! Stay low." is said once when the door is this close (meters). false = never.
+    static let voiceAlmostThere = true
     static let almostThereRange = 2.0
-    /// false = the teacher only guides height ("Lower!"), not direction or distance. true adds the "Almost there!" line.
-    static let voiceAlmostThere = false
-    /// In voice mode the teacher says "Turn left/right" when the door is more than this many degrees off to one side
-    /// for `voiceTurnHold` seconds. Set `voiceTurnCoach` to false to turn this off.
-    static let voiceTurnCoach = false
-    static let voiceTurnDegrees = 35.0
-    static let voiceTurnHold = 1.5
     // M3 sound effects (made in code, no files). While the tablet is too high a warning beep repeats;
     // the higher the child stands, the higher the pitch and the faster the beeps. Getting low plays a happy chime.
     static let soundEffects = true

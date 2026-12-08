@@ -51,6 +51,8 @@ final class DemoAR: NSObject, ObservableObject {
     private var smokeWorld: SIMD3<Float>?
     private var outletWorld: SIMD3<Float>?
     private var outletYaw: Float?          // turn (around the up axis) that makes the plug lie flat on its wall; nil = face the tablet
+    private var outletViewer: SIMD3<Float>?  // where the child stood when the stove was set (the wall search starts from here)
+    private var outletRetryIn = 0.0          // seconds until the next wall search, while the plug has no wall yet
     private var doorWorld: SIMD3<Float>?
     private var standingY: Float?
     private var autoPlace = true        // false during the home scan: the child places the spots, not the fixed numbers
@@ -84,6 +86,7 @@ final class DemoAR: NSObject, ObservableObject {
         smokeWorld = nil
         outletWorld = nil
         outletYaw = nil
+        outletViewer = nil
         doorWorld = nil
         standingY = nil
         heightDrop = 0
@@ -91,7 +94,8 @@ final class DemoAR: NSObject, ObservableObject {
         buildObjects()
         if !isSimulated {
             let configuration = ARWorldTrackingConfiguration()
-            configuration.planeDetection = [.horizontal]
+            // Vertical planes too: they help find the wall for the sparking plug.
+            configuration.planeDetection = [.horizontal, .vertical]
             if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
                 configuration.sceneReconstruction = .mesh   // LiDAR iPads only
             }
@@ -187,6 +191,7 @@ final class DemoAR: NSObject, ObservableObject {
         }
         smokeHit = screenHit(of: smokeWorld, cameraPosition: cameraPosition, camera: camera)
         outletHit = screenHit(of: outletWorld, cameraPosition: cameraPosition, camera: camera)
+        retryOutletWall(dt)
         syncObjects(cameraPosition: cameraPosition)
         onFrame?(dt)
     }
@@ -243,6 +248,8 @@ final class DemoAR: NSObject, ObservableObject {
         // With LiDAR, real surfaces (sofa, table, wall) hide the virtual objects behind them.
         if ARWorldTrackingConfiguration.supportsSceneReconstruction(.mesh) {
             view.environment.sceneUnderstanding.options.insert(.occlusion)
+            // Collision lets a ray hit the LiDAR mesh itself (real walls), used to put the sparking plug on a wall.
+            view.environment.sceneUnderstanding.options.insert(.collision)
         }
 
         // Real-world size: flames are 0.16 to 0.26 m tall (Tuning.fireHeights), the smoke cloud 1.8 m wide, the door 2 m tall (doorway).
@@ -343,15 +350,6 @@ final class DemoAR: NSObject, ObservableObject {
         return SIMD3(t.x, t.y, t.z)
     }
 
-    /// Like `rayHit`, but also gives the direction the hit surface faces (its normal).
-    private func rayHitWithNormal(from origin: SIMD3<Float>, direction: SIMD3<Float>, alignment: ARRaycastQuery.TargetAlignment) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
-        let query = ARRaycastQuery(origin: origin, direction: direction, allowing: .estimatedPlane, alignment: alignment)
-        guard let hit = view.session.raycast(query).first else { return nil }
-        let t = hit.worldTransform
-        // For a plane hit the transform's y axis is the surface normal.
-        return (SIMD3(t.columns.3.x, t.columns.3.y, t.columns.3.z), SIMD3(t.columns.1.x, t.columns.1.y, t.columns.1.z))
-    }
-
     private var cameraPosition: SIMD3<Float>? {
         guard let c = lastCamera else { return nil }
         return SIMD3(c.columns.3.x, c.columns.3.y, c.columns.3.z)
@@ -404,38 +402,86 @@ final class DemoAR: NSObject, ObservableObject {
         return flames
     }
 
-    // The sparking plug must sit ON A WALL. From where the child stands, level rays (at plug height, a bit above the stove)
-    // are shot to the side of the stove, starting at Tuning.outletSpread.yaw and then fanning out to both sides, and the first
-    // real vertical wall they hit gets the plug. The plug lies flat against that wall, 2 cm in front of it.
-    // If no wall is found at all, it hangs in the air at the stove's distance (and the child can still find it).
+    // The sparking plug must sit ON A WALL. From where the child stood when the stove was set, level rays (at plug height,
+    // a bit above the stove) are shot to the side of the stove, starting at Tuning.outletSpread.yaw and then fanning out to
+    // both sides. The first real wall they hit gets the plug, lying flat against it, 2 cm in front of it.
+    // If no wall is found yet (the LiDAR has not seen it), the plug waits in the air and `retryOutletWall` keeps looking.
     private func outletPosition(stove: SIMD3<Float>, viewer: SIMD3<Float>?) -> SIMD3<Float> {
         outletYaw = nil
+        outletViewer = viewer
+        outletRetryIn = Tuning.outletRetrySeconds
         guard let viewer else { return stove + SIMD3(-0.8, 0.3, 0) }
+        if let onWall = outletOnWall(stove: stove, viewer: viewer) { return onWall }
         let flat = SIMD3<Float>(stove.x - viewer.x, 0, stove.z - viewer.z)
         let forward = simd_length(flat) > 0.01 ? simd_normalize(flat) : SIMD3<Float>(0, 0, -1)
-        let plugY = stove.y + Tuning.outletAboveStove
-        let origin = SIMD3<Float>(viewer.x, plugY, viewer.z)
-        let first = Tuning.outletSpread.yaw
+        let origin = SIMD3<Float>(viewer.x, stove.y + Tuning.outletAboveStove, viewer.z)
+        return origin + turned(forward, degrees: Tuning.outletSpread.yaw) * max(simd_distance(stove, viewer), 1.5)
+    }
+
+    /// Looks for a wall for the plug. Returns the spot on the wall (and sets `outletYaw`), or nil if no wall is found.
+    private func outletOnWall(stove: SIMD3<Float>, viewer: SIMD3<Float>) -> SIMD3<Float>? {
+        let flat = SIMD3<Float>(stove.x - viewer.x, 0, stove.z - viewer.z)
+        let forward = simd_length(flat) > 0.01 ? simd_normalize(flat) : SIMD3<Float>(0, 0, -1)
+        let origin = SIMD3<Float>(viewer.x, stove.y + Tuning.outletAboveStove, viewer.z)
         // Try the wanted direction first, then 15, 30, ... degrees to either side of it.
         var turns: [Double] = [0]
-        for step in 1...8 {
-            turns.append(Double(step) * 15)
-            turns.append(Double(step) * -15)
-        }
+        for step in 1...8 { turns += [Double(step) * 15, Double(step) * -15] }
         for turn in turns {
-            let yaw = Float((first + turn) * .pi / 180)
-            let direction = SIMD3(forward.x * cos(yaw) - forward.z * sin(yaw), 0, forward.x * sin(yaw) + forward.z * cos(yaw))
-            guard let wall = rayHitWithNormal(from: origin, direction: direction, alignment: .vertical),
-                  (0.8...6.0).contains(simd_distance(wall.point, origin)),
-                  abs(wall.normal.y) < 0.3 else { continue }
+            let direction = turned(forward, degrees: Tuning.outletSpread.yaw + turn)
+            guard let wall = wallHit(from: origin, direction: direction) else { continue }
             var normal = simd_normalize(SIMD3(wall.normal.x, 0, wall.normal.z))
             if simd_dot(normal, viewer - wall.point) < 0 { normal = -normal }   // the plug faces into the room
             outletYaw = atan2(normal.x, normal.z)
-            return wall.point + normal * 0.02 + SIMD3(0, 0, 0)
+            return wall.point + normal * 0.02
         }
-        let yaw = Float(first * .pi / 180)
-        let direction = SIMD3(forward.x * cos(yaw) - forward.z * sin(yaw), 0, forward.x * sin(yaw) + forward.z * cos(yaw))
-        return origin + direction * max(simd_distance(stove, viewer), 1.5)
+        return nil
+    }
+
+    /// While the plug still hangs in the air, look for a wall again now and then: the LiDAR mesh grows as the
+    /// child looks around. Only while the plug is off screen, so it never jumps in front of the child.
+    private func retryOutletWall(_ dt: Double) {
+        guard outletYaw == nil, outletWorld != nil, outletHit == nil, !wanted.door,   // the plug is not needed after the fire steps
+              let stove = fireWorlds.first, let viewer = outletViewer,
+              let camera = lastCamera, let position = cameraPosition else { return }
+        outletRetryIn -= dt
+        guard outletRetryIn <= 0 else { return }
+        outletRetryIn = Tuning.outletRetrySeconds
+        guard let onWall = outletOnWall(stove: stove, viewer: viewer) else { return }
+        if screenHit(of: onWall, cameraPosition: position, camera: camera) == nil {
+            outletWorld = onWall
+        } else {
+            outletYaw = nil   // the new spot is on screen right now: do not move it in front of the child, try again later
+        }
+    }
+
+    /// The first real wall a level ray hits: the LiDAR mesh first (most exact), then ARKit's wall planes.
+    /// Only upright surfaces between 0.8 and 6 m away count.
+    private func wallHit(from origin: SIMD3<Float>, direction: SIMD3<Float>) -> (point: SIMD3<Float>, normal: SIMD3<Float>)? {
+        func isWall(_ point: SIMD3<Float>, _ normal: SIMD3<Float>) -> Bool {
+            (0.8...6.0).contains(simd_distance(point, origin)) && abs(simd_normalize(normal).y) < 0.3
+        }
+        if let hit = view.scene.raycast(origin: origin, direction: direction, length: 6, query: .nearest,
+                                        mask: .sceneUnderstanding).first {
+            // The mesh hit something real. If it is not a wall (furniture too close, a person), do not look past it
+            // with the plane rays below: a plug on a wall hidden behind that thing could not be seen.
+            return isWall(hit.position, hit.normal) ? (hit.position, hit.normal) : nil
+        }
+        for target in [ARRaycastQuery.Target.existingPlaneGeometry, .estimatedPlane] {
+            let query = ARRaycastQuery(origin: origin, direction: direction, allowing: target, alignment: .vertical)
+            if let hit = view.session.raycast(query).first {
+                let t = hit.worldTransform
+                let point = SIMD3(t.columns.3.x, t.columns.3.y, t.columns.3.z)
+                let normal = SIMD3(t.columns.1.x, t.columns.1.y, t.columns.1.z)   // a plane's y axis is its normal
+                if isWall(point, normal) { return (point, normal) }
+            }
+        }
+        return nil
+    }
+
+    /// `forward` turned around the up axis by `degrees` (negative = left).
+    private func turned(_ forward: SIMD3<Float>, degrees: Double) -> SIMD3<Float> {
+        let yaw = Float(degrees * .pi / 180)
+        return SIMD3(forward.x * cos(yaw) - forward.z * sin(yaw), 0, forward.x * sin(yaw) + forward.z * cos(yaw))
     }
 
     /// The child pointed at the stove. The flame goes there, and the smoke goes up to the real ceiling above it.

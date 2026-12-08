@@ -27,9 +27,11 @@ If a file is missing, the app falls back to the iPad's built-in voice (AVSpeechS
 | `m3_one_hand` | M3 card before the walk | Hold the iPad with one hand. Use your other hand to crawl! (my wording, confirm) |
 | `m3_low_enough` | M3 voice mode starts (bent very low) | That's low enough! Keep going. I'll guide you. (my wording, confirm) |
 | `m3_lower` | M3 voice mode, child rises a bit | Lower! Get a little lower. (my wording, confirm) |
-| `m3_almost_there` | M3 voice mode, door within 2 m | Almost there! Keep crawling. (my wording, confirm) |
-| `m3_turn_left` | M3 voice mode, door is off to the left | Turn a little to the left. (my wording, confirm) |
-| `m3_turn_right` | M3 voice mode, door is off to the right | Turn a little to the right. (my wording, confirm) |
+| `m3_door_ahead` | M3, the door is in front | The door is straight ahead. Keep going! |
+| `m3_door_left` | M3, the door is to the left | The door is on your left. Turn left. |
+| `m3_door_right` | M3, the door is to the right | The door is on your right. Turn right. |
+| `m3_door_behind` | M3, the door is behind | The door is behind you. Turn around slowly. |
+| `m3_almost_there` | M3, door within 2 m (once) | Almost there! Stay low. |
 | `m4_outside` | Door opens, you are safe | You made it out! Never go back in. (not in Figma yet, from the PoC; also shown on the success screen) |
 | `m5_before_call` | M5 Before you call | You're about to make a practice call. Tap the green button to call 911. |
 | `m5_q1` | M5 Question 1 of 3 | What's your emergency? |

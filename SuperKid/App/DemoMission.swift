@@ -81,8 +81,11 @@ final class DemoMission: ObservableObject {
     private var sinceLastLine = 99.0
     private var arrivalHeld = 0.0
     private var slipTime = 0.0
-    private var turnTime = 0.0
     private var almostThereSaid = false
+    private var seenSide: DoorSide?          // where the door is right now (left, right, ...)
+    private var seenSideTime = 0.0           // how long it has been there
+    private var saidSide: DoorSide?          // the last direction the teacher said
+    private var sinceDirectionLine = 0.0
     private var callHeld = 0.0
     private var callQuietTime = 0.0
     private var callListenTime = 0.0
@@ -506,8 +509,11 @@ final class DemoMission: ObservableObject {
         sinceLastLine = 0
         arrivalHeld = 0
         slipTime = 0
-        turnTime = 0
         almostThereSaid = false
+        seenSide = nil
+        seenSideTime = 0
+        saidSide = nil
+        sinceDirectionLine = 0
         voiceMode = false
         lowBriefing = true
         warnIn = 1.5
@@ -559,6 +565,7 @@ final class DemoMission: ObservableObject {
 
         warningTick(drop: drop, nowLow: nowLow, dt)
         voiceTick(drop: drop, dt)
+        directionTick(dt)
 
         // Close enough to the door (and low, if required) for a moment: the door opens by itself.
         let atDoor = ar.doorDistance <= Tuning.doorOpenRange && (isLow || !Tuning.requireLowAtDoor)
@@ -578,13 +585,13 @@ final class DemoMission: ObservableObject {
     }
 
     // Voice mode: when the child is bent very low, the screen goes dark and the teacher guides by voice
-    // ("Lower!", "That's low enough!", "Turn left", "Almost there!"). Not low enough: the child watches the screen as usual.
+    // ("That's low enough!", "Lower!"). Not low enough: the child watches the screen as usual.
+    // The way to the door ("The door is on your left") is told in both modes, by `directionTick`.
     private func voiceTick(drop: Double, _ dt: Double) {
         if !voiceMode {
             guard drop >= Tuning.voiceModeDrop else { return }
             voiceMode = true
             slipTime = 0
-            turnTime = 0
             sfx.great()                 // rising chime
             sayLow(.m3LowEnough)        // "That's low enough! Keep going. I'll guide you."
             return
@@ -598,19 +605,60 @@ final class DemoMission: ObservableObject {
         let canSpeak = sinceLastLine >= Tuning.voiceCoachGap && !voice.isBusy
 
         slipTime = drop < Tuning.voiceModeDrop ? slipTime + dt : 0
-        let angle = ar.doorAngle * 180 / .pi
-        turnTime = Tuning.voiceTurnCoach && abs(angle) > Tuning.voiceTurnDegrees ? turnTime + dt : 0
 
         guard canSpeak else { return }
+        if slipTime >= Tuning.voiceSlipSeconds {
+            slipTime = 0
+            sayLow(.m3Lower)
+        }
+    }
+
+    // Where the front door is, seen from where the child stands and the way the tablet points.
+    enum DoorSide {
+        case ahead, left, right, behind
+        var line: VoiceLine {
+            switch self {
+            case .ahead: .m3DoorAhead
+            case .left: .m3DoorLeft
+            case .right: .m3DoorRight
+            case .behind: .m3DoorBehind
+            }
+        }
+    }
+
+    // Which way the door is now. Near a border the old side is kept until the angle is 10 degrees past it,
+    // so the teacher does not flip between "straight ahead" and "on your left".
+    private func doorSide() -> DoorSide {
+        let degrees = abs(ar.doorAngle * 180 / .pi)
+        let margin = (seenSide == .ahead ? 10.0 : -10.0, seenSide == .behind ? -10.0 : 10.0)
+        if degrees <= Tuning.doorAheadDegrees + margin.0 { return .ahead }
+        if degrees >= Tuning.doorBehindDegrees + margin.1 { return .behind }
+        return ar.doorAngle < 0 ? .left : .right
+    }
+
+    // The teacher tells the way to the front door: when the walk starts, when the way changes (the child turned),
+    // and again every `doorDirectionRepeat` seconds. Height lines ("Lower!", "Stay low") go first: they run before this.
+    private func directionTick(_ dt: Double) {
+        guard Tuning.doorDirectionCoach else { return }
+        sinceDirectionLine += dt
+        let side = doorSide()
+        // The way must stay the same for a moment, so a quick sweep of the tablet does not make the teacher talk.
+        if side == seenSide { seenSideTime += dt } else { seenSide = side; seenSideTime = 0 }
+        // Standing up: "Stay low" comes first, so direction lines wait.
+        if !isLow && standingTime >= 1.5 { return }
+
+        guard sinceLastLine >= Tuning.voiceCoachGap, !voice.isBusy else { return }
         if Tuning.voiceAlmostThere && !almostThereSaid && ar.doorDistance <= Tuning.almostThereRange {
             almostThereSaid = true
             sayLow(.m3AlmostThere)
-        } else if slipTime >= Tuning.voiceSlipSeconds {
-            slipTime = 0
-            sayLow(.m3Lower)
-        } else if turnTime >= Tuning.voiceTurnHold {
-            turnTime = 0
-            sayLow(angle < 0 ? .m3TurnLeft : .m3TurnRight)
+            return
+        }
+        // Close to the door, "straight ahead" is not repeated; a turn the wrong way is still told.
+        guard seenSideTime >= Tuning.doorDirectionHold, !(almostThereSaid && side == .ahead) else { return }
+        if side != saidSide || sinceDirectionLine >= Tuning.doorDirectionRepeat {
+            saidSide = side
+            sinceDirectionLine = 0
+            sayLow(side.line)
         }
     }
 

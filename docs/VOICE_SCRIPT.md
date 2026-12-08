@@ -55,8 +55,16 @@ No separate recording. Each file is cut from phrases already in Voice_Mel_3.wav 
 | `m3_low_enough` | Voice mode starts (iPad tucked in, screen dark) | That's low enough! Keep going. I'll guide you. |
 | `m3_lower` | Voice mode, child rises a bit | Lower! Get a little lower. |
 
-Switched off in `Tuning.swift` (not needed now): `m3_almost_there` "Almost there! Keep crawling.",
-`m3_turn_left` "Turn a little to the left.", `m3_turn_right` "Turn a little to the right."
+Where the front door is (Dec 8, NOT recorded yet: the iPad voice reads them until the files are added).
+Said when the walk starts, when the child turns, and again every 10 s. Works with the screen on and in voice mode.
+
+| File | When | Line |
+|---|---|---|
+| `m3_door_ahead` | The door is in front of the tablet | The door is straight ahead. Keep going! |
+| `m3_door_left` | The door is to the left | The door is on your left. Turn left. |
+| `m3_door_right` | The door is to the right | The door is on your right. Turn right. |
+| `m3_door_behind` | The door is behind the child | The door is behind you. Turn around slowly. |
+| `m3_almost_there` | The door is 2 m away (once) | Almost there! Stay low. |
 
 ## 5. Door opens
 
