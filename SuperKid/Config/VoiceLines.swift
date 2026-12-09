@@ -66,7 +66,7 @@ enum VoiceLine: String {
         case .m3TwoWays:   return "Look and hold the iPad,\nor tuck it in and listen to the directions!"
         case .m3LowEnough: return "That’s low enough! Keep going.\nI’ll guide you."
         case .m3Lower:     return "Lower! Get a little lower."
-        // Where the front door is, from where the child stands now (new script, docs/VOICE_SCRIPT.md; iPad voice until recorded).
+        // Where the front door is, from where the child stands now (recorded Dec 8).
         case .m3DoorAhead: return "The door is straight ahead. Keep going!"
         case .m3DoorLeft:  return "The door is on your left. Turn left."
         case .m3DoorRight: return "The door is on your right. Turn right."

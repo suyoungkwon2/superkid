@@ -55,7 +55,7 @@ No separate recording. Each file is cut from phrases already in Voice_Mel_3.wav 
 | `m3_low_enough` | Voice mode starts (iPad tucked in, screen dark) | That's low enough! Keep going. I'll guide you. |
 | `m3_lower` | Voice mode, child rises a bit | Lower! Get a little lower. |
 
-Where the front door is (Dec 8, NOT recorded yet: the iPad voice reads them until the files are added).
+Where the front door is (recorded Dec 8, "Generated Audio December 08, 2026 - 7_59PM.wav", same voice).
 Said when the walk starts, when the child turns, and again every 10 s. Works with the screen on and in voice mode.
 
 | File | When | Line |
