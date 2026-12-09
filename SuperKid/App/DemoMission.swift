@@ -118,6 +118,8 @@ final class DemoMission: ObservableObject {
             ar.finishScan()   // the shortcuts skip the home scan: fixed spots
             confirmSafety()
         }
+        // `-startAtSafety` opens the safety check (home) with the fixed spots (Simulator preview).
+        if arguments.contains("-startAtSafety") { ar.finishScan(); step = .safety }
         // `-startAtScanBuild` shows "Building your home…" and then "Your home is ready!" (Simulator preview).
         if arguments.contains("-startAtScanBuild") { completeScan() }
         if arguments.contains("-startAtShout") {

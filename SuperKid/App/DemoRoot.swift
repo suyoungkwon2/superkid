@@ -4,11 +4,29 @@ import SwiftUI
 struct DemoRoot: View {
     @StateObject private var mission = DemoMission()
 
+    /// Every screen is designed for the 11-inch iPad in landscape (Figma frames are 1194 x 834 points).
+    static let designSize = CGSize(width: 1194, height: 834)
+
     var body: some View {
-        ZStack {
-            screen
-            MarbleRewardOverlay(mission: mission)   // the marble effect, above every screen
-            if Tuning.showSkipButton && mission.step != .call { skipButton }
+        // Fit the design to any iPad: the whole app is laid out at the 11-inch size and then scaled up evenly.
+        // On the 12.9-inch iPad (1366 x 1024) that is 1.14x, and the extra height (1194 x 895 after scaling)
+        // goes into the gaps between things. On the 11-inch iPad nothing changes (scale 1).
+        GeometryReader { outer in
+            let insets = outer.safeAreaInsets   // the status bar and home bar areas, kept clear as before
+            GeometryReader { geo in
+                let scale = min(geo.size.width / Self.designSize.width, geo.size.height / Self.designSize.height)
+                ZStack {
+                    screen
+                    MarbleRewardOverlay(mission: mission)   // the marble effect, above every screen
+                    if Tuning.showSkipButton && mission.step != .call { skipButton }
+                }
+                .safeAreaPadding(EdgeInsets(top: insets.top / scale, leading: insets.leading / scale,
+                                            bottom: insets.bottom / scale, trailing: insets.trailing / scale))
+                .frame(width: geo.size.width / scale, height: geo.size.height / scale)
+                .scaleEffect(scale)
+                .frame(width: geo.size.width, height: geo.size.height)
+            }
+            .ignoresSafeArea()
         }
         .environmentObject(mission)
     }
